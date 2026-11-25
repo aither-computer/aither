@@ -1,1 +1,1 @@
-# hyper-notebook
+# aither-notebook
