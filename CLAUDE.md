@@ -1,4 +1,12 @@
-# A notebook environment for experimenting with bend
+# aither: tools for machine learning, written in Bend
+
+The goal is a full ML platform in Bend, in the class of Kubeflow or
+Databricks: notebooks, data, training, experiment records, pipelines and
+serving. The notebook is one package of many. The structure follows
+bend-kit (github.com/paymog/bend-kit): one folder for each package, each
+proved against its own laws. Decision of 2026-11-24: packages are
+self-contained. They import only Base and each other, not bend-kit or other
+hub packages.
 
 Keep this file up-to-date with things you learn in your sessions, but keep this document tight. If you learn something that will improve later sessions, add it, but make sure it earns its place.
 
@@ -11,16 +19,63 @@ When using Bend:
 
 ## Layout
 
-`README.md` has the design. Imports go one way: `notebook` ← `program` ←
-`page`, `http` ← `main`. `LAWS.bend` and `PROOF.bend` import only the pure
-modules (`notebook`, `program`).
+`README.md` has the map of the packages and the file set of a package
+folder. `notebook/README.md` and `tensor/README.md` have the designs.
+
+- Root `PROOF.bend` imports the `PROOF.bend` of each package: one command
+  checks all laws. Root `check.bend` runs the `check.bend` of each package.
+  Add a line to each for a new package.
+- In `notebook/`, imports go one way: `notebook` ← `program` ← `page`,
+  `http` ← `main`. Its laws cover only the pure modules.
+- First milestone: Iris from start to end (`examples/iris.csv` → train →
+  record → serve, from a notebook). `tensor` is done; `frame` (CSV to
+  columns) is next.
+- `site/` is the website (a Bend program, no laws). `research/` is data.
+
+## Tracking
+
+Linear tracks the roadmap and the issues (MCP server `linear` in the local
+scope of this project, not in `.mcp.json`; workspace `aithercomputer`,
+team `AIT`).
+
+- The roadmap has one project for each package, grouped by the project
+  label "Pillar". Each issue has a phase label (P0 to P4) and a milestone.
+  A lower issue number comes first. A title starts with the plan key (for
+  example `sql-05`): the texts name an other issue by its key, so search
+  for the key. The team document "aither roadmap: overview" has the phases,
+  the eleven design rules (AD-1 to AD-11) and the open decisions. Read it
+  before design work.
+- The project "Iris, end to end" (AIT-43 to AIT-50) is the P0 example.
+- Before work on a package, read its issue. Set it to In Progress at the
+  start. After the work, update the issue and file an issue for each thing
+  that the work left open.
+- The older project "Aither Platform" (AIT-5 to AIT-42) is from an earlier
+  design. Do not change it unless the user asks.
+
+## Research
+
+`research/` holds the capability inventories that the roadmap issues cite by
+ID. Read `research/b1-bend-constraints.md` before you design a package: it
+has the measured limits of Bend (no 64-bit number, lists cost 16 bytes for
+each item, one event loop, memory that is not returned, no Python binding)
+and the speed evidence. The main consequences: use packed `Array<U32>` on
+each data path, use many small processes, and keep native C below the
+"kernel line" (open decision in Linear).
+
+## Website
+
+`site/` generates aither.computer (see `site/README.md`). Deploy with
+`npx cf deploy ./dist` in `site/`; the global `cf` beta cannot deploy a
+directory. Each claim on the site must be true on the day of the deploy.
 
 ## Build and test
 
-- `bend <file>.bend --check-only` checks one module. `bend main.bend -o aither-notebook` builds the server (about 3 s).
-- Test the server with `curl --data-binary @demo.bend "http://127.0.0.1:<port>/run?cell=<k>&token=<t>"`. `k` starts at 0 and counts text cells too.
+- `bend <pkg>/<file>.bend --check-only` checks one module. `bend notebook/main.bend -o aither-notebook` builds the server (about 3 s).
+- `bend PROOF.bend` and `bend check.bend` are the two gates.
+- Test the server with `curl --data-binary @examples/demo.bend "http://127.0.0.1:<port>/run?cell=<k>&token=<t>"`. `k` starts at 0 and counts text cells too.
 - Test the page with headless Chrome (`--remote-debugging-port`) and a Node script. There is no browser test in the repository.
-- `demo.bend` is a notebook, not a program: `bend demo.bend` fails on purpose (two `main` defs).
+- A file in `examples/` is a notebook, not a program: `bend examples/demo.bend` fails on purpose (two `main` defs).
+- Run each example in a README before you write its output. One was wrong until it ran.
 
 ## Bend idioms that this code uses
 
@@ -31,8 +86,14 @@ modules (`notebook`, `program`).
 - No destructuring `let` in a `do` block. `+x : T = v` makes a reusable `do` value.
 - `IO.args` gives `List<&1, String>`. Most `String` functions want `List<&2, String>` (`Args.data` converts).
 - A pair (`A & B`) is not `Data`. For `Maybe<&2, _>` or a `+` value, declare a `type ... is Data`.
-- A string literal can have many lines. In the JS in `page.bend`, do not write `"` or `\`: use `'`, and `String.fromCharCode` for a newline or a backslash.
+- A string literal can have many lines. In the JS in `notebook/page.bend`, do not write `"` or `\`: use `'`, and `String.fromCharCode` for a newline or a backslash.
+- A string literal larger than about 5 KB passes the check but stops the native build (`the machine stack overflowed`). Divide it into parts (`Page.script.p1` ...). Always build after a change to `notebook/page.bend`.
 - An absolute import path is refused. A program that imports `./x.bend` must be in the directory of `x.bend`.
+- The checker does not compute `F32` arithmetic, even on literals: `{F32.add(1.0, 2.0) == 3.0}` fails. State laws about structure, and compare numbers in `check.bend`. A `main` that is a value shows `F32` work as it is; print from an `IO` main.
+- There is no negative number literal (`F32.neg(1.5)`). `is` is a keyword, not a def name.
+- A `do` block works with a monad of a module through its alias: `do T.Try<T.Tensor>:`. A bound value that the block uses two times needs `+x : A <- m`.
+- bend-kit's notes say that a parameter cannot be matched in one arm and used whole in an other (not tested here). `Tensor.matmul.go(sa, sb, sa, sb, ...)` passes it two times to be safe.
+- A parallel let over a list: divide with `List.take` and `List.drop`, fork, then `List.append` (`Mat.par`). A law such as `par_is_seq` proves it equal to the plain recursion with `take_drop` and a split lemma.
 
 ## Proofs
 
