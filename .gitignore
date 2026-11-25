@@ -1,0 +1,6 @@
+# The native server, built with: bend main.bend -o aither-notebook
+/aither-notebook
+/aither-notebook.gpu
+
+# The program of a cell run. The server removes it after the run.
+.nbrun-*.bend
