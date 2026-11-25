@@ -1,7 +1,7 @@
 # Aither Notebook: a notebook for Bend, written in Bend.
 #
-#   bend main.bend -o aither-notebook
-#   ./aither-notebook demo.bend --port 8888
+#   bend notebook/main.bend -o aither-notebook
+#   ./aither-notebook examples/demo.bend --port 8888
 #
 # The server serves one notebook file to the browser on this machine. To
 # run a cell it makes a Bend program from the cells, runs bend on it, and
@@ -113,7 +113,7 @@ def Path.name(path: String) -> String:
 
 # args: the arguments after the program name.
 def Config.new(+args: List<&2, String>, token: String) -> Config:
-  +path = Maybe.default(&2, String, Args.file(args, False{}), "notebook.bend")
+  +path = Maybe.default(&2, String, Args.file(args, False{}), "untitled.bend")
   Config{path, Path.dir(path), Path.name(path), token,
     Maybe.default(&2, String, Args.flag(args, "--bend", False{}), "bend"),
     Maybe.default(&2, U32, U32.read(Maybe.default(&2, String,

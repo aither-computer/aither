@@ -287,7 +287,8 @@ def Page.failure(text: String) -> String:
 # The page
 # --------
 
-def Page.style() -> String:
+# The style is in parts for the same reason as the script below.
+def Page.style.p1() -> String:
   "
 :root {
   --bg: #f4f2ec; --panel: #fffefa; --ink: #26221d; --dim: #8c8477;
@@ -323,7 +324,10 @@ main { max-width: 940px; margin: 0 auto; padding: 22px 16px 45vh; counter-reset:
 .ops { position: absolute; right: 6px; top: -11px; display: none; gap: 3px; background: var(--bg); padding: 0 4px; font-size: 12px; }
 .cell:hover .ops, .cell:focus-within .ops { display: flex; }
 .ops button { background: var(--panel); padding: 0 7px; }
-.src { display: block; width: 100%; resize: none; overflow: hidden; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: 13.5px/1.5 var(--mono); tab-size: 2; white-space: pre; overflow-x: auto; outline: none; }
+"
+
+def Page.style.p2() -> String:
+  ".src { display: block; width: 100%; resize: none; overflow: hidden; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: 13.5px/1.5 var(--mono); tab-size: 2; white-space: pre; overflow-x: auto; outline: none; }
 .src:focus { border-color: var(--accent); }
 .text .src { display: none; white-space: pre-wrap; }
 .text.edit .src { display: block; }
@@ -355,11 +359,16 @@ main { max-width: 940px; margin: 0 auto; padding: 22px 16px 45vh; counter-reset:
 }
 "
 
-def Page.script() -> String:
+def Page.style() -> String:
+  Page.style.p1() ++ Page.style.p2()
+
+# A string literal that is too large stops the build, so the script is in
+# parts.
+def Page.script.p1() -> String:
   "
 const NL = String.fromCharCode(10);
 const BS = String.fromCharCode(92);
-const TOKEN = document.body.dataset.token;
+let TOKEN = document.body.dataset.token;
 const box = document.getElementById('cells');
 const state = document.getElementById('state');
 const all = () => Array.from(box.children);
@@ -379,10 +388,25 @@ function text() {
   }).join(NL + NL) + NL;
 }
 
-async function post(path, body) {
+// The server makes a new token at each start. A page from before that
+// start has the old token. It asks for the new address and keeps its cells.
+function renew() {
+  const a = prompt('The server started again, so this page has an old token.' + NL +
+    'Paste the new address that the server printed:');
+  if (!a) return false;
+  TOKEN = a.includes('token=') ? a.split('token=')[1].split('&')[0].trim() : a.trim();
+  history.replaceState(null, '', '/?token=' + TOKEN);
+  return true;
+}
+
+async function post(path, body, again) {
   const sep = path.includes('?') ? '&' : '?';
-  const r = await fetch(path + sep + 'token=' + TOKEN, { method: 'POST', body });
+  const used = TOKEN;
+  let r;
+  try { r = await fetch(path + sep + 'token=' + used, { method: 'POST', body }); }
+  catch (e) { throw new Error('The server does not answer. Start it again.'); }
   const t = await r.text();
+  if (r.status === 403 && !again && (TOKEN !== used || renew())) return post(path, body, true);
   if (!r.ok) throw new Error(t || r.statusText);
   return t;
 }
@@ -396,7 +420,10 @@ async function settle() {
   fitAll();
 }
 
-async function run(c) {
+"
+
+def Page.script.p2() -> String:
+  "async function run(c) {
   if (c.dataset.mode === 'text') return show(c);
   const k = all().indexOf(c);
   await settle();
@@ -458,7 +485,10 @@ function goto(cell, line) {
   t.setSelectionRange(a, a + (lines[line - 1] || '').length);
 }
 
-const acts = {
+"
+
+def Page.script.p3() -> String:
+  "const acts = {
   'run': (c) => run(c),
   'up': (c) => { if (c.previousElementSibling) c.previousElementSibling.before(c); say('edited'); },
   'down': (c) => { if (c.nextElementSibling) c.nextElementSibling.after(c); say('edited'); },
@@ -489,7 +519,10 @@ function insert(t, s) {
   t.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-box.addEventListener('keydown', (e) => {
+"
+
+def Page.script.p4() -> String:
+  "box.addEventListener('keydown', (e) => {
   const t = e.target;
   if (!t.matches('.src')) return;
   const c = t.closest('.cell');
@@ -518,6 +551,12 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', fitAll);
 fitAll();
 "
+
+def Page.script() -> String:
+  Page.script.p1() ++
+  Page.script.p2() ++
+  Page.script.p3() ++
+  Page.script.p4()
 
 # The page of the notebook. token: the page sends it with each request.
 def Page.html(token: String, +name: String, cells: List<&2, N.Cell>) -> String:
