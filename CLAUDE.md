@@ -95,6 +95,13 @@ directory. Each claim on the site must be true on the day of the deploy.
 The site can grow from one page to more pages when the content needs it.
 Keep it simple and easy to use.
 
+## Design
+
+The site keeps its own design. The notebook page and the user dashboards
+use the look of the Macintosh System 1 (1984): black and white, 1-bit
+patterns, Chicago-like bitmap type, square windows with striped title bars.
+`notebook/DESIGN.md` lists the tokens and the parts. Use them for a new page.
+
 ## Build and test
 
 - `bend <pkg>/<file>.bend --check-only` checks one module. `bend notebook/main.bend -o aither-notebook` builds the server (about 3 s).
