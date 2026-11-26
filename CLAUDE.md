@@ -28,9 +28,34 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
 - In `notebook/`, imports go one way: `notebook` ← `program` ← `page`,
   `http` ← `main`. Its laws cover only the pure modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor` is done; `frame` (CSV to
-  columns) is next.
+  record → serve, from a notebook). `tensor` and `frame` are done; `learn`
+  (AIT-46) is next.
 - `site/` is the website (a Bend program, no laws). `research/` is data.
+
+## Machines
+
+The repository `aither-computer/computers` (local:
+`~/projects/aither/computers`) installs aither on machines with NixOS. One
+`cluster.toml` lists the machines and their roles (main, worker, storage);
+its CLI installs and deploys them. It pins this repository as the flake
+input `aither` (now `ref=notebook-server`) and builds `notebook/main.bend`
+with the pinned `bend2`. `~/projects/aither/aither-internal` is the cluster
+directory for the machines of the owner; its input is the local computers
+checkout.
+
+**Keep computers up to date with this repository.** A meaningful change
+here is not complete until computers carries it. Meaningful: a new or
+renamed package folder (a folder with `VERSION`), a new program or
+service, a change of the notebook flags, port or files, or a new need of
+the machines (a tool, a port, a disk, a version of Bend). In the same work:
+
+1. In computers, change the parts that the change touches (often
+   `modules/notebook.nix` or `pkgs/`).
+2. In computers, run `nix flake update aither`. Then run its gates:
+   `nix flake check`, and the VM test of `tests/vm.md` if the install or
+   the deploy changes.
+3. In aither-internal, run `nix run . -- update` and `nix run . -- check`.
+   Ask the owner before a `deploy` to the machines.
 
 ## Tracking
 
@@ -67,6 +92,8 @@ each data path, use many small processes, and keep native C below the
 `site/` generates aither.computer (see `site/README.md`). Deploy with
 `npx cf deploy ./dist` in `site/`; the global `cf` beta cannot deploy a
 directory. Each claim on the site must be true on the day of the deploy.
+The site can grow from one page to more pages when the content needs it.
+Keep it simple and easy to use.
 
 ## Build and test
 
@@ -93,6 +120,9 @@ directory. Each claim on the site must be true on the day of the deploy.
 - There is no negative number literal (`F32.neg(1.5)`). `is` is a keyword, not a def name.
 - A `do` block works with a monad of a module through its alias: `do T.Try<T.Tensor>:`. A bound value that the block uses two times needs `+x : A <- m`.
 - bend-kit's notes say that a parameter cannot be matched in one arm and used whole in an other (not tested here). `Tensor.matmul.go(sa, sb, sa, sb, ...)` passes it two times to be safe.
+- A self-call must shrink an argument, read left to right: put the list that shrinks first (`Csv.parse(toks, state)`).
+- `Kind` is a keyword. `List.map` and `List.all` take `&1` lists: write a small map for a `List<&2, _>`.
+- A `+` value must be `Data`: a type alias is `def Row() -> Data:`. `Try(A)` is a `Type`: match it before you reuse the value.
 - A parallel let over a list: divide with `List.take` and `List.drop`, fork, then `List.append` (`Mat.par`). A law such as `par_is_seq` proves it equal to the plain recursion with `take_drop` and a split lemma.
 
 ## Proofs
@@ -100,4 +130,5 @@ directory. Each claim on the site must be true on the day of the deploy.
 - `%e : P` with `e : {a == b}`: `P` is the goal with `_` in the place of `b`. The new goal has `a` there. To go from `a` to `b`, state the lemma as `{b == a}` or use `Equal.sym(T, a, b, e)`.
 - A law parameter that the proof uses two times needs `for +x`.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
+- When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
