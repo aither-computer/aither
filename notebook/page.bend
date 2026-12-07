@@ -287,80 +287,99 @@ def Page.failure(text: String) -> String:
 # The page
 # --------
 
-# The style is in parts for the same reason as the script below.
+# The look of the Macintosh System 1 (1984): one bit, black and white, a
+# gray desk of dots, a menu bar, and a window with a striped title bar.
+# notebook/DESIGN.md lists the parts. The style is in parts for the same
+# reason as the script below.
 def Page.style.p1() -> String:
   "
 :root {
-  --bg: #f4f2ec; --panel: #fffefa; --ink: #26221d; --dim: #8c8477;
-  --line: #dcd6c8; --accent: #b4552d; --ok: #2e7d4f; --bad: #b3261e;
-  --badbg: #fbeceb; --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171c; --panel: #1c1f26; --ink: #e7e3da; --dim: #858a94;
-    --line: #2d313a; --accent: #e58a5c; --ok: #6fcf97; --bad: #ff8a80;
-    --badbg: #2a1c1d;
-  }
+  --chrome: Chicago, ChicagoFLF, Geneva, 'Helvetica Neue', Arial, sans-serif;
+  --body: Geneva, 'Helvetica Neue', Arial, sans-serif;
+  --mono: Monaco, 'Courier New', monospace;
+  --dots: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px;
+  --lines: repeating-linear-gradient(#000 0 1px, #fff 1px 2px);
 }
 * { box-sizing: border-box; }
-html { color-scheme: light dark; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
-button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 9px; cursor: pointer; }
-button:hover { border-color: var(--accent); color: var(--accent); }
-header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 9px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
-header h1 { margin: 0; font: 600 15px var(--mono); letter-spacing: 0.02em; }
-header h1 i { font-style: normal; color: var(--accent); }
-#name { font: 13px var(--mono); color: var(--dim); }
-#state { font: 12px var(--mono); color: var(--dim); margin-left: auto; }
-main { max-width: 940px; margin: 0 auto; padding: 22px 16px 45vh; counter-reset: cell; }
-.cell { counter-increment: cell; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 8px; margin: 0 0 12px; position: relative; }
-.side { text-align: right; padding-top: 7px; font: 12px var(--mono); color: var(--dim); }
-.side::after { content: '[' counter(cell) ']'; display: block; margin-top: 4px; }
-.run { padding: 0 6px; font-size: 11px; line-height: 20px; }
-.text .run { visibility: hidden; }
-.busy .run { color: var(--accent); border-color: var(--accent); animation: pulse 0.9s linear infinite; }
-@keyframes pulse { 50% { opacity: 0.3; } }
-.ops { position: absolute; right: 6px; top: -11px; display: none; gap: 3px; background: var(--bg); padding: 0 4px; font-size: 12px; }
-.cell:hover .ops, .cell:focus-within .ops { display: flex; }
-.ops button { background: var(--panel); padding: 0 7px; }
+html { color-scheme: light; -webkit-font-smoothing: none; font-smooth: never; }
+body { margin: 0; min-height: 100vh; background: var(--dots); color: #000; font: 12px/16px var(--body); cursor: default; }
+::selection { background: #000; color: #fff; }
+button { font: bold 12px/16px var(--chrome); color: #000; background: #fff; border: 1px solid #000; border-radius: 6px; padding: 1px 10px; cursor: default; }
+button:active { background: #000; color: #fff; }
+.menubar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: 20px; padding: 0 8px; background: #fff; border-bottom: 1px solid #000; }
+.menubar button { height: 19px; border: 0; border-radius: 0; padding: 0 10px; }
+.menubar button:hover { background: #000; color: #fff; }
+.logo { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; font: bold 12px var(--chrome); }
+.logo svg { display: block; width: 16px; height: 16px; shape-rendering: crispEdges; }
+#state { margin-left: auto; padding: 0 4px; font: 12px var(--body); }
+.desk { padding: 24px 16px 45vh; }
+.window { max-width: 940px; margin: 0 auto; background: #fff; border: 1px solid #000; box-shadow: 1px 1px 0 #000; }
+.title { position: sticky; top: 20px; z-index: 2; display: flex; justify-content: center; height: 19px; background: #fff; border-bottom: 1px solid #000; }
+.title::before { content: ''; position: absolute; left: 1px; right: 1px; top: 4px; height: 11px; background: var(--lines); }
+.close { position: absolute; left: 8px; top: 3px; width: 13px; height: 13px; background: #fff; border: 1px solid #000; outline: 1px solid #fff; }
+#name { position: relative; padding: 0 8px; background: #fff; font: bold 12px/19px var(--chrome); }
+#cells { padding: 18px 14px 8px 8px; counter-reset: cell; }
 "
 
 def Page.style.p2() -> String:
-  ".src { display: block; width: 100%; resize: none; overflow: hidden; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: 13.5px/1.5 var(--mono); tab-size: 2; white-space: pre; overflow-x: auto; outline: none; }
-.src:focus { border-color: var(--accent); }
+  ".cell { counter-increment: cell; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 8px; margin: 0 0 14px; position: relative; }
+.side { text-align: right; padding-top: 6px; font: 10px/14px var(--body); }
+.side::after { content: '[' counter(cell) ']'; display: block; margin-top: 4px; }
+.run { padding: 0 6px; font-size: 10px; line-height: 16px; }
+.text .run { visibility: hidden; }
+.busy .run { animation: blink 0.6s steps(1) infinite; }
+.busy, .busy .src { cursor: wait; }
+@keyframes blink { 0% { background: #000; color: #fff; } 50% { background: #fff; color: #000; } }
+.ops { position: absolute; right: 4px; top: -9px; display: none; gap: 2px; padding: 0 3px; background: #fff; }
+.cell:hover .ops, .cell:focus-within .ops { display: flex; }
+.ops button { border-radius: 0; padding: 0 6px; font-size: 10px; line-height: 14px; }
+.ops button:hover { background: #000; color: #fff; }
+.src { display: block; width: 100%; resize: none; overflow: hidden; min-height: 34px; padding: 6px 8px; border: 1px solid #000; border-radius: 0; background: #fff; color: #000; font: 12px/16px var(--mono); tab-size: 2; white-space: pre; overflow-x: auto; outline: none; caret-color: #000; }
+.src:focus { box-shadow: inset 0 0 0 1px #000; }
 .text .src { display: none; white-space: pre-wrap; }
 .text.edit .src { display: block; }
 .text.edit .view { display: none; }
-.view { padding: 2px 12px; min-height: 26px; overflow-wrap: break-word; }
+.view { padding: 2px 8px; min-height: 24px; overflow-wrap: break-word; font: 13px/18px var(--body); }
 .code .view { display: none; }
-.view:empty::before { content: 'Empty text cell. Double-click to edit.'; color: var(--dim); }
-.view h1, .view h2, .view h3, .view h4 { margin: 10px 0 6px; line-height: 1.25; }
-.view h1 { font-size: 26px; } .view h2 { font-size: 21px; } .view h3 { font-size: 17px; }
+.view:empty::before { content: 'Empty text cell. Double-click to edit.'; font-style: italic; }
+.view h1, .view h2, .view h3, .view h4 { margin: 10px 0 6px; font-family: var(--chrome); font-weight: bold; line-height: 1.2; }
+.view h1 { font-size: 24px; padding-bottom: 4px; border-bottom: 2px solid #000; }
+.view h2 { font-size: 18px; } .view h3 { font-size: 14px; }
 .view p, .view ul, .view pre { margin: 6px 0; }
-.view code, .view pre { font: 13px var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
-.view code { padding: 1px 4px; }
-.view pre { padding: 8px 12px; overflow-x: auto; }
-.view pre code { border: 0; padding: 0; background: none; }
-.out:empty { display: none; }
-.res { margin-top: 5px; border-left: 3px solid var(--ok); padding: 2px 0 2px 11px; }
-.res.fail { border-left-color: var(--bad); }
-.bar { display: flex; align-items: center; gap: 10px; font: 12px var(--mono); color: var(--dim); }
-.state { color: var(--ok); font-weight: 600; }
-.fail .state { color: var(--bad); }
-.where { font-size: 12px; padding: 0 7px; }
+.view code, .view pre { font: 12px/16px var(--mono); }
+.view code { padding: 0 3px; border: 1px dotted #000; }
+.view pre { padding: 6px 8px; border: 1px solid #000; overflow-x: auto; }
+.view pre code { border: 0; padding: 0; }
+"
+
+def Page.style.p3() -> String:
+  ".out:empty { display: none; }
+.res { margin-top: 6px; border: 1px solid #000; }
+.res.fail { border: 3px double #000; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 1px 6px; border-bottom: 1px solid #000; font: 10px/16px var(--body); }
+.state { font: bold 10px/16px var(--chrome); }
+.fail .bar { background: #000; color: #fff; }
+.where { font-size: 10px; line-height: 14px; padding: 0 6px; }
 .time { margin-left: auto; }
-.res pre { margin: 4px 0 2px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.res .stderr { color: var(--bad); background: var(--badbg); padding: 7px 10px; border-radius: 4px; white-space: pre; overflow-x: auto; }
-.res .none { color: var(--dim); }
+.res pre { margin: 0; padding: 6px 8px; font: 12px/16px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.res .stdout + .stderr { border-top: 1px dotted #000; }
+.res .stderr { white-space: pre; overflow-x: auto; }
+.res .none { font-style: italic; }
+::-webkit-scrollbar { width: 16px; height: 16px; background: var(--dots); }
+::-webkit-scrollbar-thumb { background: #fff; border: 1px solid #000; }
+::-webkit-scrollbar-corner { background: #fff; }
 @media (max-width: 600px) {
   .cell { grid-template-columns: 34px minmax(0, 1fr); }
-  header { padding: 8px 12px; }
+  .desk { padding: 12px 6px 45vh; }
 }
 "
 
 def Page.style() -> String:
-  Page.style.p1() ++ Page.style.p2()
+  Page.style.p1() ++ Page.style.p2() ++ Page.style.p3()
+
+# The icon of aither in the menu bar: a notebook of 16 by 16 dots.
+def Page.icon() -> String:
+  "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 1h11v14H3z\"/><path fill=\"#fff\" d=\"M5 2h8v12H5z\"/><path d=\"M1 3h4v1H1zM1 6h4v1H1zM1 9h4v1H1zM1 12h4v1H1zM7 5h5v1H7zM7 8h5v1H7zM7 11h3v1H7z\"/></svg>"
 
 # A string literal that is too large stops the build, so the script is in
 # parts.
@@ -569,15 +588,19 @@ def Page.html(token: String, +name: String, cells: List<&2, N.Cell>) -> String:
 <style>" ++ Page.style() ++ "</style>
 </head>
 <body data-token=\"" ++ Html.esc(token) ++ "\">
-<header>
-<h1>aither<i>/</i>notebook</h1>
-<span id=\"name\">" ++ Html.esc(name) ++ "</span>
+<header class=\"menubar\">
+<span class=\"logo\">" ++ Page.icon() ++ "aither</span>
 <button data-do=\"run-all\" title=\"Run all code cells\">Run all</button>
 <button data-do=\"save\" title=\"Save (Ctrl+S)\">Save</button>
 <span id=\"state\"></span>
 </header>
+<div class=\"desk\">
+<div class=\"window\">
+<div class=\"title\"><span class=\"close\" aria-hidden=\"true\"></span><span id=\"name\">" ++ Html.esc(name) ++ "</span></div>
 <main id=\"cells\">
 " ++ Page.cells(cells) ++ "</main>
+</div>
+</div>
 <template id=\"new-code\">" ++ Page.cell(N.Cell{N.Code{}, Nil{}}, False{}) ++ "</template>
 <template id=\"new-text\">" ++ Page.cell(N.Cell{N.Text{}, Nil{}}, True{}) ++ "</template>
 <script>" ++ Page.script() ++ "</script>
