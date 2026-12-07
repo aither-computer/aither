@@ -1,0 +1,12 @@
+{
+  "name": "aither-computer",
+  "private": true,
+  "type": "module",
+  "description": "Deploy tools for aither.computer. The site itself is a Bend program.",
+  "scripts": {
+    "deploy": "cf deploy ./dist"
+  },
+  "devDependencies": {
+    "cf": "1.0.0-rc.5"
+  }
+}

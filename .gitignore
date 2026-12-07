@@ -1,0 +1,13 @@
+# The native server, built with: bend notebook/main.bend -o aither-notebook
+/aither-notebook
+/aither-notebook.gpu
+
+# The program of a cell run. The server removes it after the run.
+.nbrun-*.bend
+
+# The website: build output and deploy tools.
+/site/dist/
+/site/build
+/site/node_modules/
+/site/.cloudflare/
+/.cloudflare/
