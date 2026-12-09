@@ -39,7 +39,7 @@ The repository `aither-computer/computers` (local:
 on exe.dev VMs (`backend = "exe"`, the reference backend). One
 `cluster.toml` lists the machines and their roles (main, worker, storage);
 its CLI installs and deploys them. It pins this repository as the flake
-input `aither` (now the branch `chriswilliamaddy/ait-47-track-record-the-parameters-metrics`)
+input `aither` (now the branch `chriswilliamaddy/ait-583-pg-00-a-postgresql-client-library`)
 and builds `notebook/main.bend` and `console/main.bend` with the pinned
 `bend2`. `~/projects/aither/aither-internal` is the cluster directory for
 the machines of the owner, and `~/projects/aither/aither-exe` the one for
@@ -79,6 +79,10 @@ team `AIT`).
   that the work left open.
 - The older project "Aither Platform" (AIT-5 to AIT-42) is from an earlier
   design. Do not change it unless the user asks.
+- Decision AIT-582: the metadata (jobs, runs, catalog) goes in PostgreSQL
+  for now, on its own db VM, behind a Bend `meta` interface (AIT-585),
+  through `pg` (AIT-583). The project "pgb" (AIT-586 to AIT-591) replaces
+  that PostgreSQL with a Bend server that speaks its protocol.
 
 ## Research
 
@@ -134,7 +138,10 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - bend-kit's notes say that a parameter cannot be matched in one arm and used whole in an other (not tested here). `Tensor.matmul.go(sa, sb, sa, sb, ...)` passes it two times to be safe.
 - A self-call must shrink an argument, read left to right: put the list that shrinks first (`Csv.parse(toks, state)`).
 - `Kind` is a keyword. `List.map` and `List.all` take `&1` lists: write a small map for a `List<&2, _>`.
-- A `+` value must be `Data`: a type alias is `def Row() -> Data:`. `Try(A)` is a `Type`: match it before you reuse the value.
+- A `+` value must be `Data`: a type alias is `def Row() -> Data:`. `Try(A)` is a `Type`: match it before you reuse the value. `Result<&2, &2, E, A>` is `Data` (`pg`'s `Rows()`); `Result<&2, &1, E, A>` can hold a `Type` such as a socket.
+- Constructor names are global: `Close`, `Key`, `Ready` and `Empty` are taken by Base (`bend base --types`). A name taken twice in one file fails as a "duplicate declaration".
+- A linear value (a socket, a `Conn`) cannot go into the two closures of a lazy if. Turn the choice into a small `Data` type first, then match on it (`Ask.of` in `pg/pg.bend`).
+- A def can call only defs above it, so write helpers before their callers. In a file of many IO helpers, list each continuation helper before the def that passes it.
 - A parallel let over a list: divide with `List.take` and `List.drop`, fork, then `List.append` (`Mat.par`). A law such as `par_is_seq` proves it equal to the plain recursion with `take_drop` and a split lemma.
 
 ## Proofs
@@ -144,5 +151,6 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
 - When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
+- A lazy if in the code is fine for a proof: rewrite the computed `Bool` with a hypothesis inside the unfolded `Bool.pick(...)(Unit{})` (`pg/PROOF.bend`, `cstr_cut`). U32 arithmetic on a variable is not computed: take "the length comes back" as a hypothesis (`Fits.size`) and test it in `check.bend`.
 - A proof must spell each term it rewrites. Split a def that builds a long term into small defs (`Fit.ctx`, `Fit.zero` in `learn`) so that the proof can name the parts.
 - A plain `let x = K{...}` can fail with "cannot infer". Pass the constructor straight into a typed parameter instead.

@@ -8,6 +8,8 @@ import ./tensor/check.bend as TensorCheck
 import ./frame/check.bend as FrameCheck
 import ./learn/check.bend as LearnCheck
 import ./track/check.bend as TrackCheck
+import ./crypto/check.bend as CryptoCheck
+import ./pg/check.bend as PgCheck
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))
@@ -22,4 +24,8 @@ def main() -> IO(Unit):
     learn : U32 <- LearnCheck.run()
     IO.print("track")
     track : U32 <- TrackCheck.run()
-    end((tensor + frame + learn + track : U32))
+    IO.print("crypto")
+    crypto : U32 <- CryptoCheck.run()
+    IO.print("pg")
+    pg : U32 <- PgCheck.run()
+    end((tensor + frame + learn + track + crypto + pg : U32))
