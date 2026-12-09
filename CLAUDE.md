@@ -35,13 +35,16 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
 ## Machines
 
 The repository `aither-computer/computers` (local:
-`~/projects/aither/computers`) installs aither on machines with NixOS. One
+`~/projects/aither/computers`) installs aither on machines with NixOS, or
+on exe.dev VMs (`backend = "exe"`, the reference backend). One
 `cluster.toml` lists the machines and their roles (main, worker, storage);
 its CLI installs and deploys them. It pins this repository as the flake
-input `aither` (now `ref=notebook-server`) and builds `notebook/main.bend`
-with the pinned `bend2`. `~/projects/aither/aither-internal` is the cluster
-directory for the machines of the owner; its input is the local computers
-checkout.
+input `aither` (now the branch `chriswilliamaddy/console-first-dashboard`)
+and builds `notebook/main.bend` and `console/main.bend` with the pinned
+`bend2`. `~/projects/aither/aither-internal` is the cluster directory for
+the machines of the owner, and `~/projects/aither/aither-exe` the one for
+exe.dev (`https://aither-main.exe.xyz/`); their input is the local
+computers checkout.
 
 **Keep computers up to date with this repository.** A meaningful change
 here is not complete until computers carries it. Meaningful: a new or
