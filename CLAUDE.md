@@ -28,8 +28,8 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
 - In `notebook/`, imports go one way: `notebook` ← `program` ← `page`,
   `http` ← `main`. Its laws cover only the pure modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor` and `frame` are done; `learn`
-  (AIT-46) is next.
+  record → serve, from a notebook). `tensor`, `frame` and `learn` are
+  done; `track` (AIT-47) is next.
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines
@@ -139,3 +139,5 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
 - When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
+- A proof must spell each term it rewrites. Split a def that builds a long term into small defs (`Fit.ctx`, `Fit.zero` in `learn`) so that the proof can name the parts.
+- A plain `let x = K{...}` can fail with "cannot infer". Pass the constructor straight into a typed parameter instead.

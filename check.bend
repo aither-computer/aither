@@ -6,6 +6,7 @@
 import Base
 import ./tensor/check.bend as TensorCheck
 import ./frame/check.bend as FrameCheck
+import ./learn/check.bend as LearnCheck
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))
@@ -16,4 +17,6 @@ def main() -> IO(Unit):
     tensor : U32 <- TensorCheck.run()
     IO.print("frame")
     frame : U32 <- FrameCheck.run()
-    end((tensor + frame : U32))
+    IO.print("learn")
+    learn : U32 <- LearnCheck.run()
+    end((tensor + frame + learn : U32))

@@ -8,3 +8,4 @@ import Base
 import ./notebook/PROOF.bend as NotebookProof
 import ./tensor/PROOF.bend as TensorProof
 import ./frame/PROOF.bend as FrameProof
+import ./learn/PROOF.bend as LearnProof
