@@ -239,7 +239,7 @@ def Page.packages(ps: List<&2, Package>) -> String:
 # works is black on white; a step that comes next is italic.
 def Page.flow() -> String:
   Page.window("Iris, end to end",
-    "<ol class=\"flow\"><li><b>Data</b><span>frame: read CSV</span></li><li><b>Train</b><span>learn: softmax classifier</span></li><li class=\"next\"><b>Record</b><span>track: next</span></li><li class=\"next\"><b>Serve</b><span>serve: next</span></li></ol>")
+    "<ol class=\"flow\"><li><b>Data</b><span>frame: read CSV</span></li><li><b>Train</b><span>learn: softmax classifier</span></li><li><b>Record</b><span>track: runs in files</span></li><li class=\"next\"><b>Serve</b><span>serve: next</span></li></ol>")
 
 def Page.style() -> String:
   "
