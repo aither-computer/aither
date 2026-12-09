@@ -10,14 +10,12 @@
 # proxy checks the users, and the page is full for each request.
 
 import Base
-import ../notebook/http.bend as H
+import ../http/http.bend as H
+import ../http/server.bend as S
 import ./console.bend as K
 
 def Res(-A: Type) -> Type:
   Result<&1, &1, U32 & String, A>
-
-def Got() -> Type:
-  Socket & Maybe<&2, H.Request>
 
 type Config is Data:
   Config{facts: String, token: String, port: U32, open: Bool}
@@ -135,95 +133,15 @@ def Serve.request(+cfg: Config, req: H.Request) -> IO(String):
     case H.Request{method, path, query, body}:
       Serve.path(cfg, path, query)
 
-# Sockets
-# -------
-
-def Server.read.step(all: List<&2, U32>, sock: Socket, parse: H.Parse,
-  more: Socket -> List<&2, U32> -> IO(Got())) -> IO(Got()):
-  match parse:
-    case H.More{}:
-      more(sock, all)
-    case H.Bad{}:
-      IO.pure(Got(), (sock, None{}))
-    case H.Full{req}:
-      IO.pure(Got(), (sock, Some{req}))
-
-def Server.read.res(acc: List<&2, U32>, sock: Socket,
-  res: Res(Maybe<&1, List<&2, U32>>),
-  more: Socket -> List<&2, U32> -> IO(Got())) -> IO(Got()):
-  match res:
-    case Fail{e}:
-      IO.pure(Got(), (sock, None{}))
-    case Done{None{}}:
-      IO.pure(Got(), (sock, None{}))
-    case Done{Some{chunk}}:
-      +all = List.append(&2, U32, acc, chunk)
-      Server.read.step(all, sock, H.Http.parse(all), more)
-
-def Server.read.got(acc: List<&2, U32>,
-  r: Socket & Res(Maybe<&1, List<&2, U32>>),
-  more: Socket -> List<&2, U32> -> IO(Got())) -> IO(Got()):
-  (sock, res) = r
-  Server.read.res(acc, sock, res, more)
-
-# Reads the socket until a request is complete. fuel: the count of reads
-# that are left; it sets the limit of the size of a request.
-def Server.read(fuel: Nat, sock: Socket, acc: List<&2, U32>) -> IO(Got()):
-  match fuel:
-    case 0n:
-      IO.pure(Got(), (sock, None{}))
-    case 1n+p:
-      IO.bind(Socket & Res(Maybe<&1, List<&2, U32>>), Got(),
-        TCP.recv_bytes(sock, 65536),
-        r => Server.read.got(acc, r, s => all => Server.read(p, s, all)))
-
-def Server.send.done(
-  r: Socket & Result<&1, &1, (U32 & String) & String, Unit>) -> IO(Unit):
-  (sock, res) = r
-  Socket.close(sock)
-
-def Server.send(sock: Socket, text: String) -> IO(Unit):
-  IO.bind(Socket & Result<&1, &1, (U32 & String) & String, Unit>, Unit,
-    TCP.send(sock, text), Server.send.done)
-
-def Server.reply(+cfg: Config, sock: Socket, req: Maybe<&2, H.Request>) ->
-  IO(Unit):
-  match req:
-    case None{}:
-      Socket.close(sock)
-    case Some{req}:
-      IO.bind(String, Unit, Serve.request(cfg, req), Server.send(sock))
-
-def Server.answer(cfg: Config, got: Got()) -> IO(Unit):
-  (sock, req) = got
-  Server.reply(cfg, sock, req)
-
-# One connection: one request, one response.
-def Server.serve(cfg: Config, sock: Socket) -> IO(Unit):
-  IO.bind(Got(), Unit, Server.read(16n, sock, Nil{}), Server.answer(cfg))
-
-def Server.accept.res(cfg: Config, listener: Listener, res: Res(Socket),
-  next: Listener -> IO(Unit)) -> IO(Unit):
-  match res:
-    case Fail{e}:
-      next(listener)
-    case Done{sock}:
-      IO.bind(Unit, Unit, IO.spawn(Unit, Server.serve(cfg, sock)),
-        u => next(listener))
-
-def Server.accept(cfg: Config, r: Listener & Res(Socket),
-  next: Listener -> IO(Unit)) -> IO(Unit):
-  (listener, res) = r
-  Server.accept.res(cfg, listener, res, next)
-
-# fuel: the count of connections that the server takes.
+# Takes connections. fuel: the count of connections that the server takes.
 def Server.loop(fuel: Nat, listener: Listener, +cfg: Config) -> IO(Unit):
   match fuel:
     case 0n:
       Listener.close(listener)
     case 1n+p:
       IO.bind(Listener & Res(Socket), Unit, TCP.accept(listener),
-        r => Server.accept(cfg, r, l => Server.loop(p, l, cfg)))
+        r => S.Server.accept(16n, req => Serve.request(cfg, req), r,
+          l => Server.loop(p, l, cfg)))
 
 def Main.start(+cfg: Config) -> IO(Unit):
   do IO<Unit>:

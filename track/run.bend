@@ -115,6 +115,41 @@ def Run.num(r: Run, name: String, x: F32) -> Run:
 def Run.text(r: Run, name: String, s: String) -> Run:
   Run.param(r, Param{name, Txt{s}})
 
+def Run.classes.go(names: List<&2, String>, r: Run, +i: Nat) -> Run:
+  match names:
+    case Nil{}:
+      r
+    case n <> t:
+      Run.classes.go(t, Run.text(r, "class " ++ Nat.show(i), n), 1n+i)
+
+# The run with the names of the classes of its model: the text params
+# "class 0", "class 1", ... A server gives the name of a class with them.
+def Run.classes(r: Run, names: List<&2, String>) -> Run:
+  Run.classes.go(names, r, 0n)
+
+def Params.class.put(keep: Bool, s: String, rest: List<&2, String>) -> List<&2, String>:
+  match keep:
+    case True{}:
+      s <> rest
+    case False{}:
+      rest
+
+def Params.classes(ps: List<&2, Param>) -> List<&2, String>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Param{n, Txt{s}} <> t:
+      Params.class.put(String.starts_with(n, "class "), s, Params.classes(t))
+    case Param{n, Num{x}} <> t:
+      Params.classes(t)
+
+# The class names of a run, in the order of the classes. Empty when the
+# run has none.
+def Run.class_names(r: Run) -> List<&2, String>:
+  match r:
+    case Run{id, name, start, params, metrics, model}:
+      Params.classes(params)
+
 # The run with more metrics.
 def Run.add(r: Run, ms: List<&2, Metric>) -> Run:
   match r:

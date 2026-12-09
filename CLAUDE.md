@@ -25,11 +25,12 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
 - Root `PROOF.bend` imports the `PROOF.bend` of each package: one command
   checks all laws. Root `check.bend` runs the `check.bend` of each package.
   Add a line to each for a new package.
-- In `notebook/`, imports go one way: `notebook` ← `program` ← `page`,
-  `http` ← `main`. Its laws cover only the pure modules.
+- In `notebook/`, imports go one way: `notebook` ← `program` ← `page` ←
+  `main`. `main` uses the `http` package. Its laws cover only the pure
+  modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor`, `frame`, `learn` and `track`
-  are done; `serve` (AIT-48) is next.
+  record → serve, from a notebook). `tensor`, `frame`, `learn`, `track`
+  and `serve` are done; the notebook of AIT-49 is next.
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines
