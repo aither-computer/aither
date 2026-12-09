@@ -10,3 +10,5 @@ import ./tensor/PROOF.bend as TensorProof
 import ./frame/PROOF.bend as FrameProof
 import ./learn/PROOF.bend as LearnProof
 import ./track/PROOF.bend as TrackProof
+import ./crypto/PROOF.bend as CryptoProof
+import ./pg/PROOF.bend as PgProof
