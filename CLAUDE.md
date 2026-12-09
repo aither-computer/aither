@@ -103,6 +103,14 @@ directory. Each claim on the site must be true on the day of the deploy.
 The site can grow from one page to more pages when the content needs it.
 Keep it simple and easy to use.
 
+**Keep the site up to date.** A change that the site describes is not
+complete until the site carries it and is deployed: a package that starts
+to work or changes its state, a new item on the board, a change of the
+count of laws (`grep -c '^law ' */LAWS.bend`, the sum for the proof
+section), or a claim that is no longer true. Build, look at the page, deploy,
+and check the live page with `curl` (and the no-tracking check of
+`site/README.md`).
+
 ## Design
 
 The site keeps its own design. The notebook page and the user dashboards

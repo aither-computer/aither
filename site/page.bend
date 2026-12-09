@@ -152,16 +152,22 @@ def Page.board.now() -> String:
   "<p class=\"group\">Works today</p>
 <div class=\"units\">
 " ++
-  Page.unit("on", "notebook", "A notebook server, like Jupyter, for Bend code and markdown.") ++
+  Page.unit("on", "notebook", "A notebook server, like Jupyter, for Bend code and markdown. Many notebooks in one workspace.") ++
   Page.unit("on", "tensor", "Arrays with a shape, and linear algebra. The matrix product runs in parallel.") ++
+  Page.unit("on", "frame", "Tables with typed columns, from CSV files.") ++
+  Page.unit("on", "learn", "A classifier, trained by gradient descent, with a seeded split and accuracy.") ++
+  Page.unit("on", "track", "Records of experiments: parameters, metrics and the model, in files that a person can read.") ++
+  Page.unit("on", "serve", "Predictions from a recorded model over HTTP: the class, its name and the probabilities.") ++
+  Page.unit("on", "pg", "A PostgreSQL client: login with SCRAM, queries, parameters. The first connector.") ++
+  Page.unit("on", "console", "A first dashboard of a cluster: its machines, its packages and the notebook.") ++
   "</div>
 <p class=\"group\">Next</p>
 <div class=\"units\">
 " ++
-  Page.unit("next", "frame", "Tables with typed columns, from CSV files.") ++
-  Page.unit("next", "learn", "Models, loss functions and training.") ++
-  Page.unit("next", "track", "Records of experiments: parameters, metrics and models.") ++
-  Page.unit("next", "serve", "Predictions from a recorded model over HTTP.") ++
+  Page.unit("next", "iris", "One notebook from a CSV file to a served model: load, train, record, serve.") ++
+  Page.unit("next", "meta", "Jobs, runs and the catalog behind one interface, in PostgreSQL first.") ++
+  Page.unit("next", "sched", "Jobs and tasks with retries, timeouts and logs that stay.") ++
+  Page.unit("next", "cli", "One command-line tool: run a job, watch it, read its logs.") ++
   "</div>
 "
 
@@ -176,7 +182,7 @@ def Page.board.plan() -> String:
   Page.unit("off", "cluster", "Machines that agree on one state and share the work.") ++
   Page.unit("off", "catalog", "Names, permissions, lineage and an audit record for all data and models.") ++
   Page.unit("off", "train", "Training jobs on many machines and GPUs.") ++
-  Page.unit("off", "console", "One web interface for the whole platform.") ++
+  Page.unit("off", "pgb", "PostgreSQL, rewritten in Bend: the same protocol, with proofs.") ++
   "</div>
 "
 
@@ -197,7 +203,7 @@ def Page.proof() -> String:
 <div>
 <p>This law is in the tensor package. It states that the matrix product that runs in parallel gives the same result as the product that runs in sequence, for all matrices and for each depth of the division.</p>
 <p>The checker of Bend accepts the proof. A second, small kernel with a proof of its own in Lean checks it again.</p>
-<p>The two packages that work today have eleven laws. All eleven are proved.</p>
+<p>The nine packages with laws state 35 of them. All 35 are proved.</p>
 </div>
 <pre class=\"screen\"><i># tensor/LAWS.bend</i>
 law par_is_seq:
