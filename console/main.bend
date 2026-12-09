@@ -2,10 +2,12 @@
 #
 #   bend console/main.bend -o aither-console
 #   ./aither-console --facts /etc/aither/console.csv --port 8100 --token <t>
+#   ./aither-console --facts /etc/aither/console.csv --port 8100 --open
 #
 # It listens on 127.0.0.1. A proxy in front of it sends / to the console
-# and /notebook/ to the notebook server, with the same token (the image of
-# computers does this). Each request needs the token, except /health.
+# and /notebook/ to the notebook server (the image of computers does
+# this). With --token, the full page needs the token. With --open, the
+# proxy checks the users, and the page is full for each request.
 
 import Base
 import ../notebook/http.bend as H
@@ -18,22 +20,27 @@ def Got() -> Type:
   Socket & Maybe<&2, H.Request>
 
 type Config is Data:
-  Config{facts: String, token: String, port: U32}
+  Config{facts: String, token: String, port: U32, open: Bool}
 
 def Config.facts(cfg: Config) -> String:
   match cfg:
-    case Config{facts, token, port}:
+    case Config{facts, token, port, open}:
       facts
 
 def Config.token(cfg: Config) -> String:
   match cfg:
-    case Config{facts, token, port}:
+    case Config{facts, token, port, open}:
       token
 
 def Config.port(cfg: Config) -> U32:
   match cfg:
-    case Config{facts, token, port}:
+    case Config{facts, token, port, open}:
       port
+
+def Config.open(cfg: Config) -> Bool:
+  match cfg:
+    case Config{facts, token, port, open}:
+      open
 
 # The command line
 # ----------------
@@ -62,12 +69,20 @@ def Args.flag(args: List<&2, String>, +flag: String, prev: Bool) ->
     case +h <> t:
       Args.flag.put(prev, h, Args.flag(t, flag, String.eq(h, flag)))
 
+def Args.has(args: List<&2, String>, +flag: String) -> Bool:
+  match args:
+    case Nil{}:
+      False{}
+    case h <> t:
+      Bool.or(String.eq(h, flag), Args.has(t, flag))
+
 def Config.new(+args: List<&2, String>, token: String) -> Config:
   Config{
     Maybe.default(&2, String, Args.flag(args, "--facts", False{}), "/etc/aither/console.csv"),
     Maybe.default(&2, String, Args.flag(args, "--token", False{}), token),
     Maybe.default(&2, U32, U32.read(Maybe.default(&2, String,
-      Args.flag(args, "--port", False{}), "8100")), 8100)}
+      Args.flag(args, "--port", False{}), "8100")), 8100),
+    Args.has(args, "--open")}
 
 # Files
 # -----
@@ -99,17 +114,20 @@ def Fs.read(path: String) -> IO(String):
 # --------
 
 # The dashboard. With no token, or a wrong one, it is a read-only page:
-# no links and no tailnet addresses.
+# no links and no tailnet addresses. With --open, it is always full, and
+# the links carry no token.
 def Serve.home(+cfg: Config, open: Bool) -> IO(String):
   IO.bind(String, String, Fs.read(Config.facts(cfg)),
     text => IO.pure(String,
-      H.Http.html(K.Page.html(Config.token(cfg), open, K.Facts.read(text)))))
+      H.Http.html(K.Page.html(Bool.pick(String, Config.open(cfg), "", Config.token(cfg)),
+        open, K.Facts.read(text)))))
 
 def Serve.path(+cfg: Config, +path: String, query: String) -> IO(String):
   Bool.pick(Unit -> IO(String), String.eq(path, "/health"),
     u => IO.pure(String, H.Http.text("200 OK", "ok")),
     u => Bool.pick(Unit -> IO(String), String.eq(path, "/"),
-      v => Serve.home(cfg, String.eq(H.Http.param(query, "token"), Config.token(cfg))),
+      v => Serve.home(cfg, Bool.or(Config.open(cfg),
+        String.eq(H.Http.param(query, "token"), Config.token(cfg)))),
       v => IO.pure(String, H.Http.text("404 Not Found", "not found")))(Unit{}))(Unit{})
 
 def Serve.request(+cfg: Config, req: H.Request) -> IO(String):
@@ -211,7 +229,8 @@ def Main.start(+cfg: Config) -> IO(Unit):
   do IO<Unit>:
     listener : Listener <- IO.try(Listener, TCP.listen("127.0.0.1", Config.port(cfg)))
     IO.print("aither console: " ++ Config.facts(cfg))
-    IO.print("http://127.0.0.1:" ++ U32.show(Config.port(cfg)) ++ "/?token=" ++ Config.token(cfg))
+    IO.print("http://127.0.0.1:" ++ U32.show(Config.port(cfg)) ++ "/" ++
+      Bool.pick(String, Config.open(cfg), "", "?token=" ++ Config.token(cfg)))
     Server.loop(4294967295n, listener, cfg)
 
 def Run.id(res: Res(U32)) -> U32:

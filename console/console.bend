@@ -208,12 +208,16 @@ def Page.machines(+ms: List<&2, Machine>, open: Bool) -> String:
     "<table class=\"list\"><tr><th>Machine</th><th>VM</th><th>Roles</th><th>Tailnet</th></tr>" ++
       Page.machine.rows(ms, open) ++ "</table>"))
 
+# The query of a link: the token, or nothing when the console is open.
+def Page.query(+token: String) -> String:
+  Bool.pick(String, String.is_empty(token), "", "?token=" ++ Esc(token))
+
 def Page.link.rows(ls: List<&2, Link>, +token: String) -> String:
   match ls:
     case Nil{}:
       ""
     case Link{t, p, n} <> tl:
-      "<li><a class=\"button\" href=\"" ++ Esc(p) ++ "?token=" ++ Esc(token) ++
+      "<li><a class=\"button\" href=\"" ++ Esc(p) ++ Page.query(token) ++
         "\">" ++ Esc(t) ++ "</a> " ++ Esc(n) ++ "</li>" ++ Page.link.rows(tl, token)
 
 def Page.links(ls: List<&2, Link>, token: String, open: Bool) -> String:
