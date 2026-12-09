@@ -138,7 +138,7 @@ seconds.
 | `notebook.bend`     | Cells, and the file format.                             |
 | `program.bend`      | The program of a cell, and the line map for errors.     |
 | `page.bend`         | The page: HTML, markdown, and the CSS and JS of the page. |
-| `http.bend`         | HTTP requests and responses, and UTF-8.                 |
+| `../http/http.bend` | HTTP requests and responses, and UTF-8 (the `http` package). |
 | `main.bend`         | The server: sockets, routes, files, and the runs.       |
 | `LAWS.bend`         | The laws that the code must obey.                       |
 | `PROOF.bend`        | The proofs of the laws.                                 |

@@ -12,3 +12,5 @@ import ./learn/PROOF.bend as LearnProof
 import ./track/PROOF.bend as TrackProof
 import ./crypto/PROOF.bend as CryptoProof
 import ./pg/PROOF.bend as PgProof
+import ./http/PROOF.bend as HttpProof
+import ./serve/PROOF.bend as ServeProof

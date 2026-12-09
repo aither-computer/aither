@@ -1,8 +1,44 @@
-# HTTP for the notebook server: a request from the bytes of a socket, and
-# the text of a response.
+# HTTP/1.1 for the servers of aither (notebook, console, serve): a request
+# from the bytes of a socket, and the text of a response. The connection
+# closes after each response.
 
 import Base
-import ./notebook.bend as N
+
+# Text
+# ----
+
+# Some{rest} when s is p followed by rest.
+def Text.cut(p: String, s: String) -> Maybe<&2, String>:
+  match p s:
+    case SNil{} rest:
+      Some{rest}
+    case SCon{x, xt} SNil{}:
+      None{}
+    case SCon{x, xt} SCon{y, yt}:
+      Bool.pick(Unit -> Maybe<&2, String>, Char.is_eq(x, y),
+        u => Text.cut(xt, yt), u => None{})(Unit{})
+
+def Text.chomp.put(+h: Char, t: String) -> String:
+  match t:
+    case SNil{}:
+      Bool.pick(String, Char.is_eq(h, '\r'), SNil{}, SCon{h, SNil{}})
+    case SCon{x, xt}:
+      SCon{h, SCon{x, xt}}
+
+# Removes the carriage return of a line end.
+def Text.chomp(s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{+h, t}:
+      Text.chomp.put(h, Text.chomp(t))
+
+def Text.lines(xs: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case h <> t:
+      Text.chomp(h) <> Text.lines(t)
 
 type Request is Data:
   Request{method: String, path: String, query: String, body: String}
@@ -96,7 +132,7 @@ def Http.length(lines: List<&2, String>) -> Nat:
     case Nil{}:
       0n
     case h <> t:
-      Http.length.put(N.Text.cut("content-length:", String.to_lower(h)),
+      Http.length.put(Text.cut("content-length:", String.to_lower(h)),
         Http.length(t))
 
 def Http.request.target(method: String, parts: List<&2, String>,
@@ -128,7 +164,7 @@ def Http.parse.cut(cut: Maybe<&2, Cut>) -> Parse:
     case None{}:
       More{}
     case Some{Cut{head, +body}}:
-      +lines = N.Text.lines(String.lines(Http.ascii(head)))
+      +lines = Text.lines(String.lines(Http.ascii(head)))
       +want = Http.length(lines)
       Bool.pick(Unit -> Parse, Nat.is_lt(List.length(&2, U32, body), want),
         u => More{},
@@ -151,7 +187,7 @@ def Http.param.in(parts: List<&2, String>, +key: String) -> String:
     case Nil{}:
       ""
     case h <> t:
-      Http.param.put(N.Text.cut(key, h), Http.param.in(t, key))
+      Http.param.put(Text.cut(key, h), Http.param.in(t, key))
 
 # The value of a parameter of the query. Empty when it is not there.
 def Http.param(query: String, key: String) -> String:

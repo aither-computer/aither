@@ -10,6 +10,8 @@ import ./learn/check.bend as LearnCheck
 import ./track/check.bend as TrackCheck
 import ./crypto/check.bend as CryptoCheck
 import ./pg/check.bend as PgCheck
+import ./http/check.bend as HttpCheck
+import ./serve/check.bend as ServeCheck
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))
@@ -28,4 +30,8 @@ def main() -> IO(Unit):
     crypto : U32 <- CryptoCheck.run()
     IO.print("pg")
     pg : U32 <- PgCheck.run()
-    end((tensor + frame + learn + track + crypto + pg : U32))
+    IO.print("http")
+    http : U32 <- HttpCheck.run()
+    IO.print("serve")
+    serve : U32 <- ServeCheck.run()
+    end((tensor + frame + learn + track + crypto + pg + http + serve : U32))

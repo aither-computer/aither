@@ -21,7 +21,9 @@ only Bend's Base and each other.
 | [`track`](track) | works | Records of runs in a directory: parameters, metrics and the model, in a CSV file. A run that is written and read does not change. |
 | [`crypto`](crypto) | works | SHA-256, HMAC-SHA-256, PBKDF2 and base64, checked against the test vectors of the standards. |
 | [`pg`](pg) | works | A PostgreSQL client: login with SCRAM-SHA-256, queries, statements with parameters, rows as text or as a frame. The first connector. |
-| `serve` | next | The rest of the first milestone: serve the model of a run over HTTP, from a notebook that reads `examples/iris.csv`. |
+| [`http`](http) | works | HTTP/1.1 requests and responses, and the socket part of a server. The notebook, the console and serve use it. |
+| [`serve`](serve) | works | A model server: it loads the model of a recorded run and gives each row of features a class, its name and the probabilities. |
+| AIT-49 | next | The rest of the first milestone: one notebook that reads `examples/iris.csv`, trains, records and serves. |
 
 ## Roadmap
 

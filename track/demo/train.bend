@@ -67,10 +67,27 @@ def go(+dir: String, run: R.Run, split: L.Try(L.Split)) -> IO(Unit):
     case Done{+s}:
       go.fit(dir, run, s, L.Model.fit(config(), L.Split.train(s)))
 
+def names(r: F.Try(F.Codes)) -> List<&2, String>:
+  match r:
+    case Fail{e}:
+      Nil{}
+    case Done{c}:
+      F.Codes.names(c)
+
+# The run gets the class names of the target column, so that a server can
+# name each class.
+def go.frame(+dir: String, run: R.Run, r: F.Try(F.Frame)) -> IO(Unit):
+  match r:
+    case Fail{e}:
+      IO.print("error: " ++ F.Error.show(e))
+    case Done{+f}:
+      go(dir, R.Run.classes(run, names(F.Frame.codes(f, "target"))),
+        D.Iris.split(L.Data.frame(f, "target")))
+
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<String> <- IO.args()
     +dir : String = D.Args.at(args, 0n, "runs")
     run : R.Run <- K.Track.start("iris softmax")
     f : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
-    go(dir, run, D.Iris.split(D.Iris.examples(f)))
+    go.frame(dir, run, f)

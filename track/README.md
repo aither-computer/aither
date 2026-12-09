@@ -52,6 +52,7 @@ their first save: Base has no list of a directory.
 | `Run.new(id, name, start)` | A run with no parts. |
 | `Run.num`, `Run.text`, `Run.metric`, `Run.series`, `Run.tensor` | The run with one more part. `series` gives the values of the steps 0, 1, 2 and on. |
 | `Run.lasts(r)` | The metric of the last step of each name. |
+| `Run.classes(r, names)`, `Run.class_names(r)` | The run with the class names of its model (text params `class 0`, `class 1`, ...), and the names back. `serve` names each class with them. |
 | `Run.write(r)`, `Run.read(text)` | The text of a run file, and the run of a text. |
 | `Run.exact(r)` | True when each number of the run comes back from its text. |
 | `Track.start(name)` | A new run (IO): the start of now, and an id from it and a random number. |
