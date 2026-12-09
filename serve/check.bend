@@ -9,6 +9,8 @@ import ../frame/frame.bend as F
 import ../learn/learn.bend as L
 import ../tensor/tensor.bend as T
 import ./serve.bend as V
+import ./server.bend as S
+import ../http/client.bend as C
 
 type Check is Data:
   Check{name: String, ok: Bool}
@@ -141,6 +143,46 @@ def iris(r: F.Try(F.Frame)) -> List<&2, Check>:
     case Done{+f}:
       iris.examples(L.Data.frame(f, "target"))
 
+# The server over HTTP, in this program: one request to POST /predict.
+def ask.reply(r: C.Try(C.Reply)) -> List<&2, Check>:
+  match r:
+    case Fail{e}:
+      [Check{"the server answers over HTTP: " ++ e, False{}}]
+    case Done{+reply}:
+      [Check{"the server answers over HTTP: " ++ C.Reply.status(reply) ++ " " ++ String.trim(C.Reply.body(reply)),
+        Bool.and(String.eq(C.Reply.status(reply), "200 OK"),
+          String.contains(C.Reply.body(reply), "\"name\":\"Iris-setosa\""))}]
+
+def ask.fit(r: L.Try(L.Fit), +port: U32) -> IO(List<&2, Check>):
+  match r:
+    case Fail{e}:
+      IO.pure(List<&2, Check>, [Check{"iris fit: " ++ L.Error.show(e), False{}}])
+    case Done{fit}:
+      IO.bind(C.Try(C.Reply), List<&2, Check>,
+        S.Serve.ask(S.Config{"r1", L.Fit.model(fit), names(), port}, "5.1,3.5,1.4,0.2\n"),
+        rep => IO.pure(List<&2, Check>, ask.reply(rep)))
+
+def ask.examples(r: L.Try(List<&2, L.Example>), +port: U32) -> IO(List<&2, Check>):
+  match r:
+    case Fail{e}:
+      IO.pure(List<&2, Check>, [Check{"iris examples: " ++ L.Error.show(e), False{}}])
+    case Done{xs}:
+      ask.fit(L.Model.fit(L.Config{3n, 300n, 0.1}, L.Split.train(L.Split.of(xs, 30n, 7))), port)
+
+def ask(r: F.Try(F.Frame), +port: U32) -> IO(List<&2, Check>):
+  match r:
+    case Fail{e}:
+      IO.pure(List<&2, Check>, [Check{"iris loads: " ++ F.Error.show(e), False{}}])
+    case Done{+f}:
+      ask.examples(L.Data.frame(f, "target"), port)
+
+def port(r: Result<&1, &1, U32 & String, U32>) -> U32:
+  match r:
+    case Fail{e}:
+      21000
+    case Done{n}:
+      (21000 + (n % 9000) : U32)
+
 def line(name: String, ok: Bool) -> String:
   Bool.pick(String, ok, "ok    ", "FAIL  ") ++ name
 
@@ -155,7 +197,10 @@ def report(cs: List<&2, Check>, failed: U32) -> IO(U32):
 def run() -> IO(U32):
   do IO<U32>:
     r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
-    report(List.append(&2, Check, checks(), iris(r)), 0)
+    r2 : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    n : Result<&1, &1, U32 & String, U32> <- IO.random_u32()
+    http : List<&2, Check> <- ask(r2, port(n))
+    report(List.append(&2, Check, checks(), List.append(&2, Check, iris(r), http)), 0)
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))

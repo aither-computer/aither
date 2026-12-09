@@ -250,15 +250,19 @@ def Run.report(prog: P.Prog, res: Res(U32 & (String & String)), ms: Nat) ->
       G.Page.report(P.Out.report(prog, status, out, err), ms)
 
 # Runs cell k of the notebook in text. The program goes in a file beside
-# the notebook, so that an import of a file near the notebook works.
+# the notebook, and bend runs in the directory of the notebook: an import
+# and a path in a cell (iris.csv beside examples/iris.bend) both start there.
 def Run.cell(+cfg: Config, k: Nat, text: String) -> IO(String):
   +prog = P.Prog.build(N.Notebook.parse(text), k)
   do IO<String>:
     start : Nat <- IO.now()
     id : Res(U32) <- IO.random_u32()
-    +file : String = Config.dir(cfg) ++ "/.nbrun-" ++ U32.show(Run.id(id)) ++ ".bend"
+    +name : String = ".nbrun-" ++ U32.show(Run.id(id)) ++ ".bend"
+    +file : String = Config.dir(cfg) ++ "/" ++ name
     made : Bool <- Fs.write(file, P.Prog.text(prog))
-    res : Res(U32 & (String & String)) <- Process.run(Config.bend(cfg), [file], "", 8000000, 120000)
+    res : Res(U32 & (String & String)) <- Process.run("/bin/sh",
+      ["-c", "cd \"$1\" && exec \"$2\" \"$3\"", "sh", Config.dir(cfg), Config.bend(cfg), name],
+      "", 8000000, 120000)
     gone : Res(U32 & (String & String)) <- Process.run("rm", ["-f", file], "", 4096, 10000)
     end : Nat <- IO.now()
     return Run.report(prog, res, Nat.sub(end, start))

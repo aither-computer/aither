@@ -41,6 +41,17 @@ The class names come from the run: `track` records them as the text
 params `class 0`, `class 1`, ... (`Run.classes`). A run with no names
 gives each class its number.
 
+## In a program or a notebook
+
+`serve/server.bend` has the parts of `main.bend` that other programs use:
+
+- `Serve.load(dir, id, port)` loads the run `id` of `dir`, or its last run
+  when `id` is empty.
+- `Serve.ask(cfg, rows)` starts the server for one request on
+  `127.0.0.1:port`, sends the rows to `POST /predict` with the client of
+  `http`, and gives the answer. The last cell of `examples/iris.bend` uses
+  it: a notebook cell cannot keep a server running after its end.
+
 ## Laws and checks
 
 ```bash

@@ -29,8 +29,9 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
   `main`. `main` uses the `http` package. Its laws cover only the pure
   modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor`, `frame`, `learn`, `track`
-  and `serve` are done; the notebook of AIT-49 is next.
+  record → serve, from a notebook). Done: `examples/iris.bend` (AIT-49).
+  AIT-50 (the speed of tensor for large data) is the last issue of the P0
+  project "Iris, end to end".
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines

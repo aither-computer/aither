@@ -12,9 +12,12 @@ needs no length. The package imports only Base.
 | `Http.response(status, type, body)` | The text of a response. |
 | `Http.html(body)`, `Http.text(status, body)` | The same with a content type. |
 | `Utf8.decode(bytes)` | The text of UTF-8 bytes. |
+| `Server.accept(reads, handler, r, next)` (`server.bend`) | Reads one request from an accepted connection, answers it with the handler, and closes it. |
+| `Client.post`, `Client.get` (`client.bend`) | One request on its own connection, and the answer (`Reply{status, body}`). |
 
-Each server has its own socket loop (`Server.loop` in `notebook/main.bend`)
-and calls these defs.
+Each server keeps its own small loop that makes the handler of each
+connection with its settings (`Server.loop` in `notebook/main.bend`), and
+calls `Server.accept`.
 
 ```bash
 bend http/PROOF.bend   # the laws

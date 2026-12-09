@@ -70,6 +70,12 @@ markdown.
   `IO`. Each cell can have its own `main`.
 - You do not have to write `import Base`. Other imports can be in any cell.
   A path such as `./math.bend` starts at the directory of the notebook.
+- A cell runs in the directory of its notebook. A file path in a cell
+  starts there too: `F.Frame.load("iris.csv")` in `examples/iris.bend`
+  reads `examples/iris.csv`, wherever the server started.
+- **Run all** runs the code cells from the top, one after the other. A cell
+  can read a file that a cell above it wrote (`examples/iris.bend` saves a
+  run in one cell and serves it in the next).
 - A cell can import a library from the Bend hub. `bend` gets the package at
   the first run:
 

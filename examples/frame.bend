@@ -6,8 +6,7 @@
 # when not.
 #
 # `Frame.load` reads the file in `IO`. A path that is not absolute starts
-# at the directory where the notebook server runs. Start the server from
-# the root of the repository to use `examples/iris.csv`.
+# at the directory of the notebook, so `iris.csv` is the file beside it.
 
 # %%
 import ../frame/frame.bend as Frame
@@ -23,7 +22,7 @@ def summary(r: Frame.Try(Frame.Frame)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("examples/iris.csv")
+    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
     IO.print(summary(r))
 
 # %% [markdown]
@@ -39,7 +38,7 @@ def first(r: Frame.Try(Frame.Frame)) -> Frame.Try(Frame.Frame):
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("examples/iris.csv")
+    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
     IO.print(Frame.Try.show(first(r)))
 
 # %% [markdown]
@@ -65,7 +64,7 @@ def show(r: Frame.Try(Tensor.Tensor)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("examples/iris.csv")
+    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
     IO.print(show(features(r)))
 
 # %% [markdown]
@@ -90,7 +89,7 @@ def describe(r: Frame.Try(Frame.Codes)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("examples/iris.csv")
+    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
     IO.print(describe(codes(r)))
 
 # %% [markdown]
