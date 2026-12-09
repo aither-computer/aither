@@ -28,20 +28,23 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
 - In `notebook/`, imports go one way: `notebook` ← `program` ← `page`,
   `http` ← `main`. Its laws cover only the pure modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor` and `frame` are done; `learn`
-  (AIT-46) is next.
+  record → serve, from a notebook). `tensor`, `frame`, `learn` and `track`
+  are done; `serve` (AIT-48) is next.
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines
 
 The repository `aither-computer/computers` (local:
-`~/projects/aither/computers`) installs aither on machines with NixOS. One
+`~/projects/aither/computers`) installs aither on machines with NixOS, or
+on exe.dev VMs (`backend = "exe"`, the reference backend). One
 `cluster.toml` lists the machines and their roles (main, worker, storage);
 its CLI installs and deploys them. It pins this repository as the flake
-input `aither` (now `ref=notebook-server`) and builds `notebook/main.bend`
-with the pinned `bend2`. `~/projects/aither/aither-internal` is the cluster
-directory for the machines of the owner; its input is the local computers
-checkout.
+input `aither` (now the branch `chriswilliamaddy/ait-47-track-record-the-parameters-metrics`)
+and builds `notebook/main.bend` and `console/main.bend` with the pinned
+`bend2`. `~/projects/aither/aither-internal` is the cluster directory for
+the machines of the owner, and `~/projects/aither/aither-exe` the one for
+exe.dev (`https://aither-main.exe.xyz/`); their input is the local
+computers checkout.
 
 **Keep computers up to date with this repository.** A meaningful change
 here is not complete until computers carries it. Meaningful: a new or
@@ -124,7 +127,9 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - A string literal larger than about 5 KB passes the check but stops the native build (`the machine stack overflowed`). Divide it into parts (`Page.script.p1` ...). Always build after a change to `notebook/page.bend`.
 - An absolute import path is refused. A program that imports `./x.bend` must be in the directory of `x.bend`.
 - The checker does not compute `F32` arithmetic, even on literals: `{F32.add(1.0, 2.0) == 3.0}` fails. State laws about structure, and compare numbers in `check.bend`. A `main` that is a value shows `F32` work as it is; print from an `IO` main.
-- There is no negative number literal (`F32.neg(1.5)`). `is` is a keyword, not a def name.
+- There is no negative number literal (`F32.neg(1.5)`). `is`, `Kind` and `exs` are keywords, not names. A `Nat` literal stops at `4294967295n`: write `Nat.mul(1796000n, 1000000n)`.
+- `IO.now()` counts milliseconds from the start of the program, not from 1970. `track` reads the time with `Process.run("date", ...)`.
+- A law about text with numbers: the checker does not compute `F32.show` or `F32.read`. Take "x comes back from its text" as a hypothesis: a type-level def that is a pair of equalities, one for each number (`track/LAWS.bend`, `Fits.run`). A function hypothesis `@x -> {...}` cannot be used two times; a pair of proofs can be taken apart once each.
 - A `do` block works with a monad of a module through its alias: `do T.Try<T.Tensor>:`. A bound value that the block uses two times needs `+x : A <- m`.
 - bend-kit's notes say that a parameter cannot be matched in one arm and used whole in an other (not tested here). `Tensor.matmul.go(sa, sb, sa, sb, ...)` passes it two times to be safe.
 - A self-call must shrink an argument, read left to right: put the list that shrinks first (`Csv.parse(toks, state)`).
@@ -139,3 +144,5 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
 - When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
+- A proof must spell each term it rewrites. Split a def that builds a long term into small defs (`Fit.ctx`, `Fit.zero` in `learn`) so that the proof can name the parts.
+- A plain `let x = K{...}` can fail with "cannot infer". Pass the constructor straight into a typed parameter instead.

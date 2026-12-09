@@ -309,6 +309,7 @@ button:active { background: #000; color: #fff; }
 .menubar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; height: 20px; padding: 0 8px; background: #fff; border-bottom: 1px solid #000; }
 .menubar button { height: 19px; border: 0; border-radius: 0; padding: 0 10px; }
 .menubar button:hover { background: #000; color: #fff; }
+.menubar select { height: 17px; margin: 0 6px; border: 1px solid #000; border-radius: 0; background: #fff; font: inherit; }
 .logo { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; font: bold 12px var(--chrome); }
 .logo svg { display: block; width: 16px; height: 16px; shape-rendering: crispEdges; }
 #state { margin-left: auto; padding: 0 4px; font: 12px var(--body); }
@@ -388,6 +389,7 @@ def Page.script.p1() -> String:
 const NL = String.fromCharCode(10);
 const BS = String.fromCharCode(92);
 let TOKEN = document.body.dataset.token;
+const FILE = document.body.dataset.file;
 const box = document.getElementById('cells');
 const state = document.getElementById('state');
 const all = () => Array.from(box.children);
@@ -407,6 +409,11 @@ function text() {
   }).join(NL + NL) + NL;
 }
 
+// The address of a notebook, with the token when the server wants one.
+function where(file) {
+  return '?file=' + encodeURIComponent(file) + (TOKEN ? '&token=' + TOKEN : '');
+}
+
 // The server makes a new token at each start. A page from before that
 // start has the old token. It asks for the new address and keeps its cells.
 function renew() {
@@ -414,7 +421,7 @@ function renew() {
     'Paste the new address that the server printed:');
   if (!a) return false;
   TOKEN = a.includes('token=') ? a.split('token=')[1].split('&')[0].trim() : a.trim();
-  history.replaceState(null, '', '/?token=' + TOKEN);
+  history.replaceState(null, '', where(FILE));
   return true;
 }
 
@@ -422,7 +429,7 @@ async function post(path, body, again) {
   const sep = path.includes('?') ? '&' : '?';
   const used = TOKEN;
   let r;
-  try { r = await fetch(path + sep + 'token=' + used, { method: 'POST', body }); }
+  try { r = await fetch(path + sep + 'file=' + encodeURIComponent(FILE) + '&token=' + used, { method: 'POST', body }); }
   catch (e) { throw new Error('The server does not answer. Start it again.'); }
   const t = await r.text();
   if (r.status === 403 && !again && (TOKEN !== used || renew())) return post(path, body, true);
@@ -435,7 +442,7 @@ async function post(path, body, again) {
 async function settle() {
   const mark = (c) => c.dataset.mode === 'code' && src(c).value.split(NL).some((l) => l.startsWith('# %%'));
   if (!all().some(mark)) return;
-  box.innerHTML = await post('/cells', text());
+  box.innerHTML = await post('cells', text());
   fitAll();
 }
 
@@ -449,14 +456,14 @@ def Page.script.p2() -> String:
   c = all()[k];
   const out = c.querySelector('.out');
   c.classList.add('busy');
-  try { out.innerHTML = await post('/run?cell=' + k, text()); }
+  try { out.innerHTML = await post('run?cell=' + k, text()); }
   catch (e) { out.textContent = String(e); }
   c.classList.remove('busy');
 }
 
 async function show(c) {
   try {
-    c.querySelector('.view').innerHTML = await post('/markdown', src(c).value);
+    c.querySelector('.view').innerHTML = await post('markdown', src(c).value);
     c.classList.remove('edit');
   } catch (e) { say(String(e)); }
 }
@@ -479,7 +486,7 @@ function add(after, kind) {
 async function save() {
   try {
     await settle();
-    await post('/save', text());
+    await post('save', text());
     say('saved ' + new Date().toLocaleTimeString());
   } catch (e) { say('not saved: ' + e.message); }
 }
@@ -507,7 +514,29 @@ function goto(cell, line) {
 "
 
 def Page.script.p3() -> String:
-  "const acts = {
+  "// Opens an other notebook. Changes that are not saved stay only on a yes.
+function open(file) {
+  if (state.textContent === 'edited' &&
+    !confirm('This notebook has changes that are not saved. Leave it?')) return false;
+  location.href = where(file);
+  return true;
+}
+
+// Makes a new notebook file on the server and opens it.
+async function make() {
+  let n = prompt('The name of the new notebook (letters, digits, -, _):');
+  if (!n) return;
+  n = n.trim();
+  if (!n.endsWith('.bend')) n += '.bend';
+  try { await post('new?name=' + encodeURIComponent(n), ''); open(n); }
+  catch (e) { say('not made: ' + e.message); }
+}
+
+const files = document.getElementById('files');
+files.addEventListener('change', () => { if (!open(files.value)) files.value = FILE; });
+
+const acts = {
+  'new': () => make(),
   'run': (c) => run(c),
   'up': (c) => { if (c.previousElementSibling) c.previousElementSibling.before(c); say('edited'); },
   'down': (c) => { if (c.nextElementSibling) c.nextElementSibling.after(c); say('edited'); },
@@ -577,8 +606,36 @@ def Page.script() -> String:
   Page.script.p3() ++
   Page.script.p4()
 
-# The page of the notebook. token: the page sends it with each request.
-def Page.html(token: String, +name: String, cells: List<&2, N.Cell>) -> String:
+def Page.option(+name: String, +file: String) -> String:
+  "<option" ++ Bool.pick(String, String.eq(name, file), " selected", "") ++ ">" ++
+    Html.esc(name) ++ "</option>"
+
+def Page.options(names: List<&2, String>, +file: String) -> String:
+  match names:
+    case Nil{}:
+      ""
+    case +h <> t:
+      Page.option(h, file) ++ Page.options(t, file)
+
+def Page.has(names: List<&2, String>, +file: String) -> Bool:
+  match names:
+    case Nil{}:
+      False{}
+    case h <> t:
+      Bool.or(String.eq(h, file), Page.has(t, file))
+
+# The list of the notebooks, with the open one first when it is not saved.
+def Page.files(+names: List<&2, String>, +file: String) -> String:
+  "<select id=\"files\" title=\"Open a notebook\">" ++
+    Bool.pick(String, Page.has(names, file), "",
+      Page.option(file, file)) ++
+    Page.options(names, file) ++ "</select>"
+
+# The page of a notebook. token: the page sends it with each request; it
+# is empty when a proxy checks the users. file: the name of the notebook.
+# files: the names of all the notebooks of the server.
+def Page.html(token: String, +name: String, +files: List<&2, String>,
+  cells: List<&2, N.Cell>) -> String:
   "<!doctype html>
 <html lang=\"en\">
 <head>
@@ -587,9 +644,11 @@ def Page.html(token: String, +name: String, cells: List<&2, N.Cell>) -> String:
 <title>" ++ Html.esc(name) ++ " - Aither Notebook</title>
 <style>" ++ Page.style() ++ "</style>
 </head>
-<body data-token=\"" ++ Html.esc(token) ++ "\">
+<body data-token=\"" ++ Html.esc(token) ++ "\" data-file=\"" ++ Html.esc(name) ++ "\">
 <header class=\"menubar\">
 <span class=\"logo\">" ++ Page.icon() ++ "aither</span>
+" ++ Page.files(files, name) ++ "
+<button data-do=\"new\" title=\"Make a new notebook\">New</button>
 <button data-do=\"run-all\" title=\"Run all code cells\">Run all</button>
 <button data-do=\"save\" title=\"Save (Ctrl+S)\">Save</button>
 <span id=\"state\"></span>

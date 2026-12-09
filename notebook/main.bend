@@ -21,40 +21,47 @@ def Res(-A: Type) -> Type:
 def Got() -> Type:
   Socket & Maybe<&2, H.Request>
 
-# path: the notebook file. dir: its directory. bend: the bend command.
+# path: the first notebook file. dir: its directory, which holds all the
+# notebooks of the server. bend: the bend command. open: the server checks
+# no token, because a proxy in front of it checks the users.
 type Config is Data:
   Config{path: String, dir: String, name: String, token: String,
-    bend: String, port: U32}
+    bend: String, port: U32, open: Bool}
 
 def Config.path(cfg: Config) -> String:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       path
 
 def Config.dir(cfg: Config) -> String:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       dir
 
 def Config.name(cfg: Config) -> String:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       name
 
 def Config.token(cfg: Config) -> String:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       token
 
 def Config.bend(cfg: Config) -> String:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       bend
 
 def Config.port(cfg: Config) -> U32:
   match cfg:
-    case Config{path, dir, name, token, bend, port}:
+    case Config{path, dir, name, token, bend, port, open}:
       port
+
+def Config.open(cfg: Config) -> Bool:
+  match cfg:
+    case Config{path, dir, name, token, bend, port, open}:
+      open
 
 # The command line
 # ----------------
@@ -91,14 +98,23 @@ def Args.file.put(skip: Bool, h: String, rest: Maybe<&2, String>) ->
     case True{}:
       rest
 
-# The first argument that is not a flag or the value of a flag.
+# The first argument that is not a flag or the value of a flag. --open is
+# a flag with no value.
 def Args.file(args: List<&2, String>, prev: Bool) -> Maybe<&2, String>:
   match args:
     case Nil{}:
       None{}
     case +h <> t:
-      +flag = String.starts_with(h, "--")
-      Args.file.put(Bool.or(prev, flag), h, Args.file(t, flag))
+      +dash = String.starts_with(h, "--")
+      Args.file.put(Bool.or(prev, dash), h,
+        Args.file(t, Bool.and(dash, Bool.not(String.eq(h, "--open")))))
+
+def Args.has(args: List<&2, String>, +flag: String) -> Bool:
+  match args:
+    case Nil{}:
+      False{}
+    case h <> t:
+      Bool.or(String.eq(h, flag), Args.has(t, flag))
 
 # The directory of a path. "." for a path with no directory.
 def Path.dir(+path: String) -> String:
@@ -111,13 +127,45 @@ def Path.dir(+path: String) -> String:
 def Path.name(path: String) -> String:
   Maybe.default(&2, String, List.last(&2, String, String.split(path, '/')), "")
 
-# args: the arguments after the program name.
+# args: the arguments after the program name. token: the token of the
+# server, when the arguments give no --token.
 def Config.new(+args: List<&2, String>, token: String) -> Config:
   +path = Maybe.default(&2, String, Args.file(args, False{}), "untitled.bend")
-  Config{path, Path.dir(path), Path.name(path), token,
+  Config{path, Path.dir(path), Path.name(path),
+    Maybe.default(&2, String, Args.flag(args, "--token", False{}), token),
     Maybe.default(&2, String, Args.flag(args, "--bend", False{}), "bend"),
     Maybe.default(&2, U32, U32.read(Maybe.default(&2, String,
-      Args.flag(args, "--port", False{}), "8888")), 8888)}
+      Args.flag(args, "--port", False{}), "8888")), 8888),
+    Args.has(args, "--open")}
+
+# Notebook names
+# --------------
+
+def Name.char(+c: Char) -> Bool:
+  Bool.or(Bool.or(Char.is_alpha(c), Char.is_digit(c)),
+    Bool.or(Char.is_eq(c, '-'), Bool.or(Char.is_eq(c, '_'), Char.is_eq(c, '.'))))
+
+def Name.chars(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{+c, t}:
+      Bool.and(Name.char(c), Name.chars(t))
+
+# The name of a notebook in the directory of the server: letters, digits,
+# "-", "_" and ".", with ".bend" at the end and no "." at the start. So a
+# name cannot leave the directory.
+def Name.ok(+s: String) -> Bool:
+  Bool.and(Bool.and(Name.chars(s), String.ends_with(s, ".bend")),
+    Bool.not(String.starts_with(s, ".")))
+
+# The notebook of a request: the parameter file, or the first notebook.
+def Config.file(+cfg: Config, +query: String) -> String:
+  +n = H.Http.param(query, "file")
+  Bool.pick(String, String.is_empty(n), Config.name(cfg), n)
+
+def Config.at(+cfg: Config, name: String) -> String:
+  Config.dir(cfg) ++ "/" ++ name
 
 # Files
 # -----
@@ -218,6 +266,33 @@ def Run.cell(+cfg: Config, k: Nat, text: String) -> IO(String):
     end : Nat <- IO.now()
     return Run.report(prog, res, Nat.sub(end, start))
 
+def Files.put(keep: Bool, h: String, rest: List<&2, String>) -> List<&2, String>:
+  match keep:
+    case True{}:
+      h <> rest
+    case False{}:
+      rest
+
+def Files.keep(lines: List<&2, String>) -> List<&2, String>:
+  match lines:
+    case Nil{}:
+      Nil{}
+    case +h <> t:
+      Files.put(Name.ok(h), h, Files.keep(t))
+
+# The names of the notebooks in the directory, in the order of ls.
+def Files.of(res: Res(U32 & (String & String))) -> List<&2, String>:
+  match res:
+    case Fail{e}:
+      Nil{}
+    case Done{(status, (out, err))}:
+      Files.keep(String.lines(out))
+
+def Files.list(+cfg: Config) -> IO(List<&2, String>):
+  IO.bind(Res(U32 & (String & String)), List<&2, String>,
+    Process.run("ls", ["-1", Config.dir(cfg)], "", 1000000, 10000),
+    res => IO.pure(List<&2, String>, Files.of(res)))
+
 # Routes
 # ------
 
@@ -227,6 +302,7 @@ type Route is Data:
   Save{}
   Mark{}
   Cells{}
+  New{}
   Lost{}
 
 def Route.of(+method: String, +path: String) -> Route:
@@ -236,54 +312,88 @@ def Route.of(+method: String, +path: String) -> Route:
       Bool.pick(Route, String.eq(path, "/run"), Run{},
         Bool.pick(Route, String.eq(path, "/save"), Save{},
           Bool.pick(Route, String.eq(path, "/markdown"), Mark{},
-            Bool.pick(Route, String.eq(path, "/cells"), Cells{}, Lost{}))))))
+            Bool.pick(Route, String.eq(path, "/cells"), Cells{},
+              Bool.pick(Route, String.eq(path, "/new"), New{}, Lost{})))))))
 
-def Serve.home.page(+cfg: Config, text: Maybe<&2, String>) -> String:
-  H.Http.html(G.Page.html(Config.token(cfg), Config.name(cfg),
-    N.Notebook.parse(Maybe.default(&2, String, text, Start.text()))))
+def Serve.home.page(+cfg: Config, +file: String, files: List<&2, String>,
+  text: Maybe<&2, String>) -> String:
+  H.Http.html(G.Page.html(Bool.pick(String, Config.open(cfg), "", Config.token(cfg)),
+    file, files, N.Notebook.parse(Maybe.default(&2, String, text, Start.text()))))
 
-def Serve.home(+cfg: Config) -> IO(String):
-  IO.bind(Maybe<&2, String>, String, Fs.read(Config.path(cfg)),
-    text => IO.pure(String, Serve.home.page(cfg, text)))
+def Serve.home(+cfg: Config, +file: String) -> IO(String):
+  do IO<String>:
+    files : List<&2, String> <- Files.list(cfg)
+    text : Maybe<&2, String> <- Fs.read(Config.at(cfg, file))
+    return Serve.home.page(cfg, file, files, text)
 
 def Serve.save.done(ok: Bool) -> IO(String):
   IO.pure(String, Bool.pick(String, ok, H.Http.text("200 OK", "saved"),
     H.Http.text("500 Internal Server Error", "The file cannot be written.")))
 
-def Serve.save(cfg: Config, text: String) -> IO(String):
+def Serve.save(+cfg: Config, file: String, text: String) -> IO(String):
   IO.bind(Bool, String,
-    Fs.write(Config.path(cfg), N.Notebook.print(N.Notebook.parse(text))),
+    Fs.write(Config.at(cfg, file), N.Notebook.print(N.Notebook.parse(text))),
     Serve.save.done)
 
 def Serve.run(cfg: Config, k: Nat, text: String) -> IO(String):
   IO.bind(String, String, Run.cell(cfg, k, text),
     html => IO.pure(String, H.Http.html(html)))
 
-def Serve.route(cfg: Config, route: Route, query: String, body: String) ->
-  IO(String):
+def Serve.new.made(ok: Bool) -> IO(String):
+  IO.pure(String, Bool.pick(String, ok, H.Http.text("200 OK", "made"),
+    H.Http.text("500 Internal Server Error", "The file cannot be written.")))
+
+def Serve.new.put(path: String, old: Maybe<&2, String>) -> IO(String):
+  match old:
+    case Some{t}:
+      IO.pure(String, H.Http.text("409 Conflict", "A notebook with this name exists."))
+    case None{}:
+      IO.bind(Bool, String, Fs.write(path, Start.text()), Serve.new.made)
+
+# Makes a new notebook. An existing file does not change.
+def Serve.new(+cfg: Config, +name: String) -> IO(String):
+  Bool.pick(Unit -> IO(String), Name.ok(name),
+    u => IO.bind(Maybe<&2, String>, String, Fs.read(Config.at(cfg, name)),
+      Serve.new.put(Config.at(cfg, name))),
+    u => IO.pure(String, H.Http.text("400 Bad Request",
+      "A name has letters, digits, -, _ and ., and ends with .bend.")))(Unit{})
+
+def Serve.route(+cfg: Config, route: Route, +file: String, +query: String,
+  body: String) -> IO(String):
   match route:
     case Home{}:
-      Serve.home(cfg)
+      Serve.home(cfg, file)
     case Run{}:
       Serve.run(cfg,
         Maybe.default(&2, Nat, Nat.read(H.Http.param(query, "cell")), 0n), body)
     case Save{}:
-      Serve.save(cfg, body)
+      Serve.save(cfg, file, body)
     case Mark{}:
       IO.pure(String, H.Http.html(G.Md.render(String.lines(body))))
     case Cells{}:
       IO.pure(String, H.Http.html(G.Page.cells(N.Notebook.parse(body))))
+    case New{}:
+      Serve.new(cfg, H.Http.param(query, "name"))
     case Lost{}:
       IO.pure(String, H.Http.text("404 Not Found", "not found"))
 
+def Serve.checked(+cfg: Config, +method: String, +path: String,
+  +query: String, body: String) -> IO(String):
+  +file = Config.file(cfg, query)
+  Bool.pick(Unit -> IO(String), Name.ok(file),
+    u => Serve.route(cfg, Route.of(method, path), file, query, body),
+    u => IO.pure(String, H.Http.text("400 Bad Request",
+      "A notebook name has letters, digits, -, _ and ., and ends with .bend.")))(Unit{})
+
 # The response to a request. Each request must have the token of the
-# server: without it, a page of an other site could run code here.
+# server: without it, a page of an other site could run code here. With
+# --open, a proxy in front checks the users, and the server checks nothing.
 def Serve.request(+cfg: Config, req: H.Request) -> IO(String):
   match req:
-    case H.Request{method, path, +query, body}:
+    case H.Request{+method, +path, +query, body}:
       Bool.pick(Unit -> IO(String),
-        String.eq(H.Http.param(query, "token"), Config.token(cfg)),
-        u => Serve.route(cfg, Route.of(method, path), query, body),
+        Bool.or(Config.open(cfg), String.eq(H.Http.param(query, "token"), Config.token(cfg))),
+        u => Serve.checked(cfg, method, path, query, body),
         u => IO.pure(String, H.Http.text("403 Forbidden",
           "The token is not correct. Open the address that the notebook printed at its start.")))(Unit{})
 
@@ -382,7 +492,8 @@ def Main.start(+cfg: Config) -> IO(Unit):
   do IO<Unit>:
     listener : Listener <- IO.try(Listener, TCP.listen("127.0.0.1", Config.port(cfg)))
     IO.print("Aither Notebook: " ++ Config.path(cfg))
-    IO.print("http://127.0.0.1:" ++ U32.show(Config.port(cfg)) ++ "/?token=" ++ Config.token(cfg))
+    IO.print("http://127.0.0.1:" ++ U32.show(Config.port(cfg)) ++ "/" ++
+      Bool.pick(String, Config.open(cfg), "", "?token=" ++ Config.token(cfg)))
     Server.loop(4294967295n, listener, cfg)
 
 def main() -> IO(Unit):

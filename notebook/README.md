@@ -23,18 +23,31 @@ http://127.0.0.1:8888/?token=31723985033586608291
 A file that does not exist starts as a new notebook. The first save makes
 the file.
 
+The `.bend` files of the directory of the file are the notebooks of the
+server. The list in the menu bar opens one; **New** asks for a name and
+makes a notebook there. A name has letters, digits, `-`, `_` and `.`, and
+ends with `.bend`. The address of a notebook is `/?file=<name>`.
+
 **Caution: do not open a source file of this project (for example
 `notebook/notebook.bend`) as a notebook. A save writes the file again in the notebook
 format.** Keep your notebooks in their own directory.
 
-The server makes a new token at each start. A page that was open before the
-start asks for the new address at its next request, and keeps its cells.
+The server makes a new token at each start, unless `--token` gives one. A
+page that was open before the start asks for the new address at its next
+request, and keeps its cells. With `--open`, the server checks no token:
+use it only behind a proxy that checks the users (the image of computers
+for exe.dev does this).
+
+The page uses relative paths, so a proxy can serve the notebook under a
+prefix, for example `/notebook/` (the console of an aither cluster does).
 
 | Option          | Default         | Meaning                           |
 | --------------- | --------------- | --------------------------------- |
 | `<file>`        | `untitled.bend` | The notebook file.                |
 | `--port <n>`    | `8888`          | The port of the server.           |
 | `--bend <path>` | `bend`          | The `bend` command that runs cells. |
+| `--token <t>`   | a random number | The token of each request.        |
+| `--open`        | off             | Check no token. Only behind a proxy that checks the users. |
 
 You can also run the server with no build step. It is slower, and a cell
 that runs stops the other requests until it is complete:
@@ -155,7 +168,10 @@ only notebooks that you trust.**
 - The server listens only on `127.0.0.1`.
 - Each request must have the token that the server makes at its start.
   Without the token, a page of an other web site cannot run code through
-  the server.
+  the server. `--open` turns this off: then the proxy in front must check
+  each user.
+- The name of a notebook cannot hold `/` or start with `.`, so a request
+  cannot read or write a file outside the directory.
 
 ## Limits
 
