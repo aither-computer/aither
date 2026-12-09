@@ -251,6 +251,7 @@ def Page.style() -> String:
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 2px 6px 2px 0; vertical-align: top; }
 .facts th { width: 96px; font: bold 12px/16px var(--chrome); }
+.facts td { overflow-wrap: anywhere; }
 .list th { font: bold 12px/16px var(--chrome); border-bottom: 1px solid #000; }
 code { font: 12px/16px var(--mono); }
 .links { list-style: none; margin: 0; padding: 0; }
