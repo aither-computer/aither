@@ -160,11 +160,11 @@ def Page.board.now() -> String:
   Page.unit("on", "serve", "Predictions from a recorded model over HTTP: the class, its name and the probabilities.") ++
   Page.unit("on", "pg", "A PostgreSQL client: login with SCRAM, queries, parameters. The first connector.") ++
   Page.unit("on", "console", "A first dashboard of a cluster: its machines, its packages and the notebook.") ++
+  Page.unit("on", "iris", "One notebook from a CSV file to a served model: load, train, record, serve. Run all.") ++
   "</div>
 <p class=\"group\">Next</p>
 <div class=\"units\">
 " ++
-  Page.unit("next", "iris", "One notebook from a CSV file to a served model: load, train, record, serve.") ++
   Page.unit("next", "meta", "Jobs, runs and the catalog behind one interface, in PostgreSQL first.") ++
   Page.unit("next", "sched", "Jobs and tasks with retries, timeouts and logs that stay.") ++
   Page.unit("next", "cli", "One command-line tool: run a job, watch it, read its logs.") ++

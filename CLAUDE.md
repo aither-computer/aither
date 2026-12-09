@@ -29,8 +29,9 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
   `main`. `main` uses the `http` package. Its laws cover only the pure
   modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). `tensor`, `frame`, `learn`, `track`
-  and `serve` are done; the notebook of AIT-49 is next.
+  record → serve, from a notebook). Done: `examples/iris.bend` (AIT-49).
+  AIT-50 (the speed of tensor for large data) is the last issue of the P0
+  project "Iris, end to end".
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines
@@ -40,7 +41,7 @@ The repository `aither-computer/computers` (local:
 on exe.dev VMs (`backend = "exe"`, the reference backend). One
 `cluster.toml` lists the machines and their roles (main, worker, storage);
 its CLI installs and deploys them. It pins this repository as the flake
-input `aither` (now the branch `chriswilliamaddy/ait-48-serve-predictions-from-a-recorded`)
+input `aither` (the branch `main`: a pull request reaches the machines after it merges)
 and builds `notebook/main.bend` and `console/main.bend` with the pinned
 `bend2`. `~/projects/aither/aither-internal` is the cluster directory for
 the machines of the owner, and `~/projects/aither/aither-exe` the one for

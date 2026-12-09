@@ -23,7 +23,7 @@ only Bend's Base and each other.
 | [`pg`](pg) | works | A PostgreSQL client: login with SCRAM-SHA-256, queries, statements with parameters, rows as text or as a frame. The first connector. |
 | [`http`](http) | works | HTTP/1.1 requests and responses, and the socket part of a server. The notebook, the console and serve use it. |
 | [`serve`](serve) | works | A model server: it loads the model of a recorded run and gives each row of features a class, its name and the probabilities. |
-| AIT-49 | next | The rest of the first milestone: one notebook that reads `examples/iris.csv`, trains, records and serves. |
+| [`examples/iris.bend`](examples/iris.bend) | works | The first milestone in one notebook: it reads `iris.csv`, trains a classifier (accuracy 1.0 on the 30 test rows), records the run and serves it. |
 
 ## Roadmap
 
@@ -43,15 +43,20 @@ Kubeflow and Databricks do, and what Bend can and cannot do today.
 
 ## Start
 
-You need `bend` 2 and `clang` on your `PATH`.
+You need `bend` 2 and `clang` on your `PATH`. Build the notebook server
+and open the Iris notebook:
 
 ```bash
 bend notebook/main.bend -o aither-notebook
-./aither-notebook examples/tensor.bend
+./aither-notebook examples/iris.bend
 ```
 
-The server prints an address. Open it in a browser. See
-[notebook/README.md](notebook/README.md) for the details.
+The server prints an address. Open it in a browser and press **Run all**.
+The cells load `examples/iris.csv`, train a classifier, measure it on 30
+test rows, record the run in `examples/runs/`, and ask the model server
+for the class of two flowers. The other notebooks of `examples/` are in
+the list of the menu bar. See [notebook/README.md](notebook/README.md)
+for the details.
 
 ## Layout
 

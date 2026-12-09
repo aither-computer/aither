@@ -491,10 +491,15 @@ async function save() {
   } catch (e) { say('not saved: ' + e.message); }
 }
 
+// Runs the code cells one after the other, from the top. A cell can then
+// read a file that a cell above it wrote.
 async function runAll() {
   await settle();
-  say('running');
-  await Promise.all(all().filter((c) => c.dataset.mode === 'code').map(run));
+  const cells = all().filter((c) => c.dataset.mode === 'code');
+  for (let i = 0; i < cells.length; i++) {
+    say('running ' + (i + 1) + ' of ' + cells.length);
+    await run(cells[i]);
+  }
   say('ran all cells');
 }
 
