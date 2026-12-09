@@ -211,17 +211,61 @@ def Mat.seq(rows: List<&2, List<&2, F32>>, +cols: List<&2, List<&2, F32>>) ->
     case r <> t:
       Mat.row(r, cols) <> Mat.seq(t, cols)
 
-# The product, with the rows in two halves that run at the same time, to
-# the given depth.
-def Mat.par(+depth: Nat, +rows: List<&2, List<&2, F32>>,
-  +cols: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+# A copy of a list: new nodes with the same numbers.
+def Vec.copy(xs: List<&2, F32>) -> List<&2, F32>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case h <> t:
+      h <> Vec.copy(t)
+
+def Rows.copy(rows: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case r <> t:
+      Vec.copy(r) <> Rows.copy(t)
+
+# The rows of a matrix cut in halves, to a depth: the parts of the
+# parallel product.
+type RowTree is Data:
+  RowBlock{rows: List<&2, List<&2, F32>>}
+  RowFork{left: RowTree, right: RowTree}
+
+def RowTree.of(+depth: Nat, +rows: List<&2, List<&2, F32>>) -> RowTree:
   match depth:
     case 0n:
-      Mat.seq(rows, cols)
+      RowBlock{rows}
     case 1n+p:
       +half = Nat.div(List.length(&2, List<&2, F32>, rows), 2n)
-      a b = Mat.par(p, List.take(&2, List<&2, F32>, rows, half), cols) Mat.par(p, List.drop(&2, List<&2, F32>, rows, half), cols)
+      RowFork{RowTree.of(p, List.take(&2, List<&2, F32>, rows, half)),
+        RowTree.of(p, List.drop(&2, List<&2, F32>, rows, half))}
+
+def RowTree.rows(t: RowTree) -> List<&2, List<&2, F32>>:
+  match t:
+    case RowBlock{rows}:
+      rows
+    case RowFork{l, r}:
+      List.append(&2, List<&2, F32>, RowTree.rows(l), RowTree.rows(r))
+
+# The product of the blocks of a tree, the two halves of each fork at the
+# same time. Each block works on its own copy of its rows and of the
+# columns, so the cores do not share the nodes of the lists.
+def Mat.tree(t: RowTree, +cols: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+  match t:
+    case RowBlock{rows}:
+      Mat.seq(Rows.copy(rows), Rows.copy(cols))
+    case RowFork{l, r}:
+      a b = Mat.tree(l, cols) Mat.tree(r, cols)
       List.append(&2, List<&2, F32>, a, b)
+
+# The product, with the rows in two halves that run at the same time, to
+# the given depth. The tree of blocks is made first: a parallel call whose
+# arguments are calls (List.take, List.drop) does not spread over the
+# cores (tensor/bench/README.md).
+def Mat.par(+depth: Nat, +rows: List<&2, List<&2, F32>>,
+  +cols: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+  Mat.tree(RowTree.of(depth, rows), cols)
 
 # How many times to divide n rows, so that each part has 8 rows or more.
 def Mat.depth(fuel: Nat, +n: Nat) -> Nat:
