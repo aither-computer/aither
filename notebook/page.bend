@@ -414,7 +414,7 @@ function renew() {
     'Paste the new address that the server printed:');
   if (!a) return false;
   TOKEN = a.includes('token=') ? a.split('token=')[1].split('&')[0].trim() : a.trim();
-  history.replaceState(null, '', '/?token=' + TOKEN);
+  history.replaceState(null, '', '?token=' + TOKEN);
   return true;
 }
 
@@ -435,7 +435,7 @@ async function post(path, body, again) {
 async function settle() {
   const mark = (c) => c.dataset.mode === 'code' && src(c).value.split(NL).some((l) => l.startsWith('# %%'));
   if (!all().some(mark)) return;
-  box.innerHTML = await post('/cells', text());
+  box.innerHTML = await post('cells', text());
   fitAll();
 }
 
@@ -449,14 +449,14 @@ def Page.script.p2() -> String:
   c = all()[k];
   const out = c.querySelector('.out');
   c.classList.add('busy');
-  try { out.innerHTML = await post('/run?cell=' + k, text()); }
+  try { out.innerHTML = await post('run?cell=' + k, text()); }
   catch (e) { out.textContent = String(e); }
   c.classList.remove('busy');
 }
 
 async function show(c) {
   try {
-    c.querySelector('.view').innerHTML = await post('/markdown', src(c).value);
+    c.querySelector('.view').innerHTML = await post('markdown', src(c).value);
     c.classList.remove('edit');
   } catch (e) { say(String(e)); }
 }
@@ -479,7 +479,7 @@ function add(after, kind) {
 async function save() {
   try {
     await settle();
-    await post('/save', text());
+    await post('save', text());
     say('saved ' + new Date().toLocaleTimeString());
   } catch (e) { say('not saved: ' + e.message); }
 }

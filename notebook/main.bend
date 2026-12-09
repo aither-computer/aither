@@ -111,10 +111,12 @@ def Path.dir(+path: String) -> String:
 def Path.name(path: String) -> String:
   Maybe.default(&2, String, List.last(&2, String, String.split(path, '/')), "")
 
-# args: the arguments after the program name.
+# args: the arguments after the program name. token: the token of the
+# server, when the arguments give no --token.
 def Config.new(+args: List<&2, String>, token: String) -> Config:
   +path = Maybe.default(&2, String, Args.file(args, False{}), "untitled.bend")
-  Config{path, Path.dir(path), Path.name(path), token,
+  Config{path, Path.dir(path), Path.name(path),
+    Maybe.default(&2, String, Args.flag(args, "--token", False{}), token),
     Maybe.default(&2, String, Args.flag(args, "--bend", False{}), "bend"),
     Maybe.default(&2, U32, U32.read(Maybe.default(&2, String,
       Args.flag(args, "--port", False{}), "8888")), 8888)}

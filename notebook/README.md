@@ -27,14 +27,19 @@ the file.
 `notebook/notebook.bend`) as a notebook. A save writes the file again in the notebook
 format.** Keep your notebooks in their own directory.
 
-The server makes a new token at each start. A page that was open before the
-start asks for the new address at its next request, and keeps its cells.
+The server makes a new token at each start, unless `--token` gives one. A
+page that was open before the start asks for the new address at its next
+request, and keeps its cells.
+
+The page uses relative paths, so a proxy can serve the notebook under a
+prefix, for example `/notebook/` (the console of an aither cluster does).
 
 | Option          | Default         | Meaning                           |
 | --------------- | --------------- | --------------------------------- |
 | `<file>`        | `untitled.bend` | The notebook file.                |
 | `--port <n>`    | `8888`          | The port of the server.           |
 | `--bend <path>` | `bend`          | The `bend` command that runs cells. |
+| `--token <t>`   | a random number | The token of each request.        |
 
 You can also run the server with no build step. It is slower, and a cell
 that runs stops the other requests until it is complete:
