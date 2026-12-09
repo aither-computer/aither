@@ -39,7 +39,7 @@ The repository `aither-computer/computers` (local:
 on exe.dev VMs (`backend = "exe"`, the reference backend). One
 `cluster.toml` lists the machines and their roles (main, worker, storage);
 its CLI installs and deploys them. It pins this repository as the flake
-input `aither` (now the branch `chriswilliamaddy/console-first-dashboard`)
+input `aither` (now the branch `chriswilliamaddy/ait-47-track-record-the-parameters-metrics`)
 and builds `notebook/main.bend` and `console/main.bend` with the pinned
 `bend2`. `~/projects/aither/aither-internal` is the cluster directory for
 the machines of the owner, and `~/projects/aither/aither-exe` the one for
