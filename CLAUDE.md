@@ -82,9 +82,12 @@ Linear on 2026-12-10; Linear is closed).
   thing that the work left open.
 - Each change goes through a pull request that you open. CodeRabbit
   reviews it: answer each comment with a fix or a reason, until it and you
-  agree. The workflow `gates` (`.github/workflows/gates.yml`: laws,
-  `--verdict`, checks with a test PostgreSQL, the builds) must pass. Then
-  merge it yourself. `main` is protected: no direct push.
+  agree. The ruleset of `main` needs the checks `laws, checks and builds`
+  and `lint the workflows` (`.github/workflows/gates.yml`) and the CodeQL
+  scan, which runs on a push to the PR (not on a reopen). Then merge it
+  yourself. `main` takes no direct push; a workflow deletes the branch of
+  a merged PR. Apps open PRs too, so never predict the number of a new
+  issue or PR: read it from the answer.
 - The older project "Aither Platform" (#14 to #51, label `legacy`) is
   closed: an earlier design. Do not change it unless the user asks.
 - Decision #597: the metadata (jobs, runs, catalog) goes in PostgreSQL for
@@ -128,7 +131,8 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 ## Build and test
 
 - `bend <pkg>/<file>.bend --check-only` checks one module. `bend notebook/main.bend -o aither-notebook` builds the server (about 3 s).
-- `bend PROOF.bend` and `bend check.bend` are the two gates.
+- `bend PROOF.bend` and `bend check.bend` are the two gates. `--verdict` needs Lean v4.34.0 the first time (it builds `~/.bend/bendtt`). The live `pg` checks run with `AITHER_PG_PORT` and the test PostgreSQL of `pg/README.md`.
+- A speed claim: take the median of several runs, run old and new in turn, and look at the load first (`uptime`): other work on the cores spoils thread counts. A long run slows down (bendlang/bend#1007): measure at the length that the claim is about.
 - Test the server with `curl --data-binary @examples/demo.bend "http://127.0.0.1:<port>/run?cell=<k>&token=<t>"`. `k` starts at 0 and counts text cells too.
 - Test the page with headless Chrome (`--remote-debugging-port`) and a Node script. There is no browser test in the repository.
 - A file in `examples/` is a notebook, not a program: `bend examples/demo.bend` fails on purpose (two `main` defs).
