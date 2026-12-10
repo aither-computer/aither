@@ -37,9 +37,10 @@ jobs:
       - name: Delete the branch
         run: |
           ref=$(jq -rn --arg b "$BRANCH" '$b | split("/") | map(@uri) | join("/")')
-          if out=$(gh api -X DELETE "repos/$REPO/git/refs/heads/$ref" 2>&1); then
+          # On an error, gh prints the JSON body of the response on stdout.
+          if out=$(gh api -X DELETE "repos/$REPO/git/refs/heads/$ref"); then
             echo "deleted $BRANCH"
-          elif grep -q 'Reference does not exist' <<<"$out"; then
+          elif jq -e '.status == "422" and .message == "Reference does not exist"' <<<"$out" >/dev/null 2>&1; then
             echo "$BRANCH is gone already"
           else
             echo "$out" >&2
