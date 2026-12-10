@@ -1,0 +1,1 @@
+how do I compile the whole aither project together?
