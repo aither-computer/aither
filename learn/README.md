@@ -116,11 +116,62 @@ loss with values computed by hand, and trains on Iris: the loss of the
 last step is less than the loss of the first step, the accuracy on 30 test
 rows is above 0.9, and the same seed gives the same weights.
 
+## Speed
+
+```bash
+bend learn/bench/train.bend -o train
+./train 10000 1000 --threads 4       # a fit: 10,000 rows, 1000 steps
+./train 10000 100 fwd --threads 4    # only the forward pass, 100 times
+```
+
+The forward pass works on a tree of blocks of rows, as the product of
+`tensor` (`tensor/bench/README.md`). `Fit.ctx` makes the tree once for all
+the steps, and each block works on its own copy of the weights and the
+biases. A row of this model is little work (12 products and a softmax of
+3), so a block keeps 1024 rows or more (`Fwd.depth`): with blocks of 40
+rows, the forks cost more than they gain.
+
+Measured on 2026-12-10 with bend 2.0.37 on an Apple M4 (4 performance and
+6 efficiency cores), on 10,000 rows of 4 features and 3 classes. Other
+work took about one core during the runs. Times in ms.
+
+100 steps, the median of five runs:
+
+| Threads | Before | Tree |
+| ------- | ------ | ---- |
+| 1       | 930    | 774  |
+| 4       | 936    | 635  |
+| 10      | 961    | 574  |
+
+1000 steps, the median of three runs, old and new in turn:
+
+| Threads | Before | Tree  |
+| ------- | ------ | ----- |
+| 1       | 12898  | 10003 |
+| 4       | 12827  | 11328 |
+| 10      | 13990  | 10632 |
+
+"Before" is the first `Fwd.par`: a fork whose arguments are calls
+(`List.take`, `List.drop`), 256 blocks, and the rows cut again at each
+step. It does not spread over the cores.
+
+Two things keep the gain small:
+
+1. **The rest of a step is sequential.** The forward pass is about a
+   third of a step (296 of 790 ms at 100 steps on one core). The gradient (`Grad.diff`, `T.Rows.transpose`,
+   `T.Mat.seq(g, xc)`), the loss and the sums run on one core.
+2. **A long run slows down.** The time of a step grows during a run (at
+   10 threads: 6.3 ms for each of the first 100 steps, 13.9 ms for each of
+   1000), while the memory stays at 14 MB. This is bendlang/bend#1007:
+   identical work in one process slows down, more so with threads. In
+   1000 steps it takes the gain of the threads away.
+
 ## Limits
 
 - One layer, with no automatic differentiation.
 - The data is a linked list, as in `tensor`. The shuffle is an insertion
   sort, with a time in proportion to the square of the count of rows.
+- Only the forward pass runs on many cores (see "Speed").
 - The training uses all rows at each step. There are no batches, no
   regularization and no scaling of the features.
 - The class names of a frame are not a part of the model. Keep the
