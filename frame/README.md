@@ -94,8 +94,8 @@ Run `check.bend` from the root of the repository: it reads
 ## Limits
 
 - The data is a linked list, and a `String` is a list of characters. A file
-  of some megabytes is slow. AIT-50 is the work for speed.
+  of some megabytes is slow. #59 made the matrix product of `tensor` fast; the frame still uses lists.
 - A number column cannot have a missing value.
 - There is no group, join or sort.
-- The parser is a part of this package. `codec-01` (AIT-85) will be the
+- The parser is a part of this package. `codec-01` (#94) will be the
   shared CSV reader for bytes.

@@ -4,7 +4,7 @@ The capability inventories behind the roadmap. Research agents wrote them on
 2026-11-24 from the public documentation and source code of Kubeflow and
 Databricks, and from the Bend compiler, its issue tracker and bend-kit.
 
-Roadmap issues in Linear cite rows of these files by ID (for example
+Roadmap issues cite rows of these files by ID (for example
 `K1-61` or `B1-L06`).
 
 | File | Prefix | Subject |

@@ -3,8 +3,8 @@
 A PostgreSQL client in Bend: the protocol version 3, the login (trust, a
 password in clear, SCRAM-SHA-256), queries and statements with
 parameters. It is the first connector of aither. The `meta` package
-(AIT-585) uses it for the metadata of a cluster, and the server of `pgb`
-(AIT-586) will reuse its codec. The package imports Base, `crypto` and
+(#596) uses it for the metadata of a cluster, and the server of `pgb`
+(#597) will reuse its codec. The package imports Base, `crypto` and
 `frame`.
 
 ```bash

@@ -29,9 +29,9 @@ folder. `notebook/README.md` and `tensor/README.md` have the designs.
   `main`. `main` uses the `http` package. Its laws cover only the pure
   modules.
 - First milestone: Iris from start to end (`examples/iris.csv` → train →
-  record → serve, from a notebook). Done: `examples/iris.bend` (AIT-49).
-  AIT-50 (the speed of tensor for large data) is the last issue of the P0
-  project "Iris, end to end".
+  record → serve, from a notebook). Done: `examples/iris.bend` (#58), and
+  the speed of tensor for large data (#59) closed the P0 example "Iris, end
+  to end".
 - `site/` is the website (a Bend program, no laws). `research/` is data.
 
 ## Machines
@@ -64,27 +64,33 @@ the machines (a tool, a port, a disk, a version of Bend). In the same work:
 
 ## Tracking
 
-Linear tracks the roadmap and the issues (MCP server `linear` in the local
-scope of this project, not in `.mcp.json`; workspace `aithercomputer`,
-team `AIT`).
+GitHub issues of `aither-computer/aither` track the roadmap (moved from
+Linear on 2026-12-10; Linear is closed).
 
-- The roadmap has one project for each package, grouped by the project
-  label "Pillar". Each issue has a phase label (P0 to P4) and a milestone.
-  A lower issue number comes first. A title starts with the plan key (for
+- Each issue has a label `pkg:<name>` (a package) or `area:<name>` (build,
+  decisions, docs, lab, release, site, iris), and a milestone for its
+  phase: P0 Foundations to P4 Platform. The org Project "aither roadmap"
+  has the status (Backlog, Todo, In Progress, In Review, Done) and the
+  pillar; its README has the phases, the eleven design rules (AD-1 to
+  AD-11) and the open decisions. Read it before design work.
+- A lower issue number comes first. A title starts with the plan key (for
   example `sql-05`): the texts name an other issue by its key, so search
-  for the key. The team document "aither roadmap: overview" has the phases,
-  the eleven design rules (AD-1 to AD-11) and the open decisions. Read it
-  before design work.
-- The project "Iris, end to end" (AIT-43 to AIT-50) is the P0 example.
-- Before work on a package, read its issue. Set it to In Progress at the
-  start. After the work, update the issue and file an issue for each thing
-  that the work left open.
-- The older project "Aither Platform" (AIT-5 to AIT-42) is from an earlier
-  design. Do not change it unless the user asks.
-- Decision AIT-582: the metadata (jobs, runs, catalog) goes in PostgreSQL
-  for now, on its own db VM, behind a Bend `meta` interface (AIT-585),
-  through `pg` (AIT-583). The project "pgb" (AIT-586 to AIT-591) replaces
-  that PostgreSQL with a Bend server that speaks its protocol.
+  for the key. "Blocked by" is a GitHub issue dependency. An issue from
+  Linear ends with "From Linear AIT-n": search `AIT-n` to find an old key.
+- Before work on a package, read its issue and set it to In Progress on
+  the board. After the work, update the issue and file an issue for each
+  thing that the work left open.
+- Each change goes through a pull request that you open. CodeRabbit
+  reviews it: answer each comment with a fix or a reason, until it and you
+  agree. The workflow `gates` (`.github/workflows/gates.yml`: laws,
+  `--verdict`, checks with a test PostgreSQL, the builds) must pass. Then
+  merge it yourself. `main` is protected: no direct push.
+- The older project "Aither Platform" (#14 to #51, label `legacy`) is
+  closed: an earlier design. Do not change it unless the user asks.
+- Decision #593: the metadata (jobs, runs, catalog) goes in PostgreSQL for
+  now, on its own db VM, behind a Bend `meta` interface (#596), through
+  `pg` (#594). `pgb` (#597 to #602) replaces that PostgreSQL with a Bend
+  server that speaks its protocol.
 
 ## Research
 
@@ -94,7 +100,7 @@ has the measured limits of Bend (no 64-bit number, lists cost 16 bytes for
 each item, one event loop, memory that is not returned, no Python binding)
 and the speed evidence. The main consequences: use packed `Array<U32>` on
 each data path, use many small processes, and keep native C below the
-"kernel line" (open decision in Linear).
+"kernel line" (open decision #60).
 
 ## Website
 
