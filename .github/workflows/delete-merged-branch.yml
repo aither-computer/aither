@@ -1,0 +1,41 @@
+# Deletes the branch of a pull request once it is merged. A pull request
+# stacked on that branch moves to its base first: deleting the branch would
+# close it.
+
+name: delete merged branch
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  delete:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+    steps:
+      - name: Move the pull requests stacked on the branch to its base
+        run: |
+          gh pr list -R "$REPO" --state open --base "$BRANCH" --json number --jq '.[].number' |
+            while read -r n; do
+              gh pr edit "$n" -R "$REPO" --base "$BASE"
+            done
+
+      - name: Delete the branch
+        run: |
+          if gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH"; then
+            echo "deleted $BRANCH"
+          else
+            echo "$BRANCH is gone already"
+          fi
