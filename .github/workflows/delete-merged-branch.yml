@@ -24,13 +24,23 @@ jobs:
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.pull_request.head.ref }}
       BASE: ${{ github.event.pull_request.base.ref }}
+    # bash -eo pipefail: a failed command stops the step before the delete.
+    defaults:
+      run:
+        shell: bash
     steps:
+      # Move batches until a query that succeeds finds none: each move takes
+      # a pull request out of the query, and gh pr list gives 30 at most by
+      # default.
       - name: Move the pull requests stacked on the branch to its base
         run: |
-          gh pr list -R "$REPO" --state open --base "$BRANCH" --json number --jq '.[].number' |
-            while read -r n; do
+          while :; do
+            nums=$(gh pr list -R "$REPO" --state open --base "$BRANCH" --limit 100 --json number --jq '.[].number')
+            [ -z "$nums" ] && break
+            for n in $nums; do
               gh pr edit "$n" -R "$REPO" --base "$BASE"
             done
+          done
 
       # The ref goes into the URL path: encode each part of the name, so a
       # name such as feature#12 does not end at the '#'.
