@@ -335,16 +335,37 @@ def Fwd.seq(rows: Mat(), +w: Mat(), +b: Vec()) -> Mat():
     case r <> t:
       Fwd.row(w, b, r) <> Fwd.seq(t, w, b)
 
+# The forward pass of the blocks of a tree, the two halves of each fork at
+# the same time. Each block works on its own copy of the weights and of the
+# biases, so the cores do not share the nodes of these lists: a shared node
+# costs a count on each read (tensor/bench/README.md). The rows of two
+# blocks are apart already.
+def Fwd.tree(t: T.RowTree, +w: Mat(), +b: Vec()) -> Mat():
+  match t:
+    case T.RowBlock{rows}:
+      Fwd.seq(rows, T.Rows.copy(w), T.Vec.copy(b))
+    case T.RowFork{l, r}:
+      x y = Fwd.tree(l, w, b) Fwd.tree(r, w, b)
+      List.append(&2, List<&2, F32>, x, y)
+
 # The forward pass, with the rows in two halves that run at the same time,
-# to the given depth.
+# to the given depth. The tree of blocks is made first: a parallel call
+# whose arguments are calls does not spread over the cores (T.Mat.par).
 def Fwd.par(+depth: Nat, +rows: Mat(), +w: Mat(), +b: Vec()) -> Mat():
-  match depth:
+  Fwd.tree(T.RowTree.of(depth, rows), w, b)
+
+# How many times to divide n rows for the forward pass: each block keeps
+# 1024 rows or more, and there are 16 blocks at most. A row of a model is
+# little work, so a smaller block costs more in forks than it gains
+# (learn/README.md).
+def Fwd.depth(fuel: Nat, +n: Nat) -> Nat:
+  match fuel:
     case 0n:
-      Fwd.seq(rows, w, b)
-    case 1n+p:
-      +half = Nat.div(List.length(&2, List<&2, F32>, rows), 2n)
-      l r = Fwd.par(p, List.take(&2, List<&2, F32>, rows, half), w, b) Fwd.par(p, List.drop(&2, List<&2, F32>, rows, half), w, b)
-      List.append(&2, List<&2, F32>, l, r)
+      0n
+    case 1n+f:
+      Bool.pick(Unit -> Nat, Nat.is_lt(n, 2048n),
+        u => 0n,
+        u => 1n+Fwd.depth(f, Nat.div(n, 2n)))(Unit{})
 
 # The loss
 # --------
@@ -381,10 +402,11 @@ def Upd.rows(ws: Mat(), gs: Mat(), +rate: F32) -> Mat():
 # Training
 # --------
 
-# The fixed values of a training run. scale: 1 / the count of rows. x: the
-# rows of features; xc: the columns of features; y: the classes, one-hot.
+# The fixed values of a training run. scale: 1 / the count of rows. rows:
+# the rows of features, cut in blocks for the forward pass; xc: the columns
+# of features; y: the classes, one-hot.
 type Ctx is Data:
-  Ctx{rate: F32, scale: F32, depth: Nat, x: List<&2, List<&2, F32>>,
+  Ctx{rate: F32, scale: F32, rows: T.RowTree,
     xc: List<&2, List<&2, F32>>, y: List<&2, List<&2, F32>>}
 
 # Weights: one row for each class. Biases: one for each class.
@@ -408,8 +430,8 @@ def Step.next(s: Step) -> Wts:
 # One step of gradient descent on all rows.
 def Train.step(ctx: Ctx, wts: Wts) -> Step:
   match ctx wts:
-    case Ctx{+rate, +scale, depth, x, xc, +y} Wts{+w, +b}:
-      +p = Fwd.par(depth, x, w, b)
+    case Ctx{+rate, +scale, rows, xc, +y} Wts{+w, +b}:
+      +p = Fwd.tree(rows, w, b)
       +g = T.Rows.transpose(List.length(&2, F32, b), Grad.diff(p, y, scale))
       Step{(Loss.sum(p, y, 0.0) * scale : F32),
         Wts{Upd.rows(w, T.Mat.seq(g, xc), rate), Upd.vec(b, Rows.sums(g), rate)}}
@@ -468,11 +490,12 @@ def Fit.of(+k: Nat, +d: Nat, r: Run) -> Fit:
     case Run{Wts{w, b}, losses}:
       Fit{Model{T.Tensor{[k, d], T.Rows.flat(w)}, T.Tensor{[k], b}}, losses}
 
-# The fixed values of a run on rows with d features and k classes.
+# The fixed values of a run on rows with d features and k classes. The
+# blocks of the rows are made once for all the steps.
 def Fit.ctx(+k: Nat, rate: F32, +d: Nat, +xs: List<&2, Example>) -> Ctx:
   +n = List.length(&2, Example, xs)
   +x = Ex.xs(xs)
-  Ctx{rate, (1.0 / F32.from_nat(n) : F32), T.Mat.depth(8n, n), x,
+  Ctx{rate, (1.0 / F32.from_nat(n) : F32), T.RowTree.of(Fwd.depth(4n, n), x),
     T.Rows.transpose(d, x), OneHot.rows(k, Ex.ys(xs))}
 
 # Zero weights for d features and k classes.

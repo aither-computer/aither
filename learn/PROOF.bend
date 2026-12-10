@@ -2,6 +2,7 @@
 
 import Base
 import ../tensor/tensor.bend as T
+import ../tensor/PROOF.bend as TP
 import ./learn.bend as L
 import ./LAWS.bend as Laws
 
@@ -173,21 +174,6 @@ def Laws.predict_count(rows):
 # The forward pass
 # ----------------
 
-law rows_take_drop:
-  for +xs: List<&2, List<&2, F32>>
-  for +n: Nat
-  {List.append(&2, List<&2, F32>, List.take(&2, List<&2, F32>, xs, n), List.drop(&2, List<&2, F32>, xs, n)) == xs : List<&2, List<&2, F32>>}
-
-def rows_take_drop(xs, n):
-  match xs n:
-    case Nil{} _:
-      {==}
-    case h <> t 0n:
-      {==}
-    case h <> t 1n+p:
-      %rows_take_drop(t, p) : {h <> List.append(&2, List<&2, F32>, List.take(&2, List<&2, F32>, t, p), List.drop(&2, List<&2, F32>, t, p)) == h <> _ : List<&2, List<&2, F32>>}
-      {==}
-
 # The forward pass of two parts of the rows, joined, is the forward pass
 # of the joined rows.
 law seq_split:
@@ -205,20 +191,29 @@ def seq_split(xs, ys, w, b):
       %seq_split(t, ys, w, b) : {L.Fwd.row(w, b, h) <> List.append(&2, List<&2, F32>, L.Fwd.seq(t, w, b), L.Fwd.seq(ys, w, b)) == L.Fwd.row(w, b, h) <> _ : List<&2, List<&2, F32>>}
       {==}
 
-# The half of the rows where Fwd.par divides them.
-def half(rows: List<&2, List<&2, F32>>) -> Nat:
-  Nat.div(List.length(&2, List<&2, F32>, rows), 2n)
+# The forward pass of the blocks of a tree is the forward pass of its rows.
+# A copy of the weights and of the biases is the list (tensor/PROOF.bend).
+law tree_fwd:
+  for +t: T.RowTree
+  for +w: List<&2, List<&2, F32>>
+  for +b: List<&2, F32>
+  {L.Fwd.tree(t, w, b) == L.Fwd.seq(T.RowTree.rows(t), w, b) : List<&2, List<&2, F32>>}
+
+def tree_fwd(t, w, b):
+  match t:
+    case T.RowBlock{+rows}:
+      %TP.copy_rows(w) : {L.Fwd.seq(rows, _, T.Vec.copy(b)) == L.Fwd.seq(rows, w, b) : List<&2, List<&2, F32>>}
+      %TP.copy_vec(b) : {L.Fwd.seq(rows, w, _) == L.Fwd.seq(rows, w, b) : List<&2, List<&2, F32>>}
+      {==}
+    case T.RowFork{+l, +r}:
+      %seq_split(T.RowTree.rows(l), T.RowTree.rows(r), w, b) : {List.append(&2, List<&2, F32>, L.Fwd.tree(l, w, b), L.Fwd.tree(r, w, b)) == _ : List<&2, List<&2, F32>>}
+      %tree_fwd(l, w, b) : {List.append(&2, List<&2, F32>, L.Fwd.tree(l, w, b), L.Fwd.tree(r, w, b)) == List.append(&2, List<&2, F32>, _, L.Fwd.seq(T.RowTree.rows(r), w, b)) : List<&2, List<&2, F32>>}
+      %tree_fwd(r, w, b) : {List.append(&2, List<&2, F32>, L.Fwd.tree(l, w, b), L.Fwd.tree(r, w, b)) == List.append(&2, List<&2, F32>, L.Fwd.tree(l, w, b), _) : List<&2, List<&2, F32>>}
+      {==}
 
 def Laws.fwd_par_is_seq(depth, rows, w, b):
-  match depth:
-    case 0n:
-      {==}
-    case 1n+p:
-      %rows_take_drop(rows, half(rows)) : {List.append(&2, List<&2, F32>, L.Fwd.par(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b), L.Fwd.par(p, List.drop(&2, List<&2, F32>, rows, half(rows)), w, b)) == L.Fwd.seq(_, w, b) : List<&2, List<&2, F32>>}
-      %seq_split(List.take(&2, List<&2, F32>, rows, half(rows)), List.drop(&2, List<&2, F32>, rows, half(rows)), w, b) : {List.append(&2, List<&2, F32>, L.Fwd.par(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b), L.Fwd.par(p, List.drop(&2, List<&2, F32>, rows, half(rows)), w, b)) == _ : List<&2, List<&2, F32>>}
-      %Laws.fwd_par_is_seq(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b) : {List.append(&2, List<&2, F32>, L.Fwd.par(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b), L.Fwd.par(p, List.drop(&2, List<&2, F32>, rows, half(rows)), w, b)) == List.append(&2, List<&2, F32>, _, L.Fwd.seq(List.drop(&2, List<&2, F32>, rows, half(rows)), w, b)) : List<&2, List<&2, F32>>}
-      %Laws.fwd_par_is_seq(p, List.drop(&2, List<&2, F32>, rows, half(rows)), w, b) : {List.append(&2, List<&2, F32>, L.Fwd.par(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b), L.Fwd.par(p, List.drop(&2, List<&2, F32>, rows, half(rows)), w, b)) == List.append(&2, List<&2, F32>, L.Fwd.par(p, List.take(&2, List<&2, F32>, rows, half(rows)), w, b), _) : List<&2, List<&2, F32>>}
-      {==}
+  %Equal.sym(List<&2, List<&2, F32>>, rows, T.RowTree.rows(T.RowTree.of(depth, rows)), TP.rows_tree(depth, rows)) : {L.Fwd.tree(T.RowTree.of(depth, rows), w, b) == L.Fwd.seq(_, w, b) : List<&2, List<&2, F32>>}
+  tree_fwd(T.RowTree.of(depth, rows), w, b)
 
 # Training
 # --------
@@ -301,7 +296,7 @@ def wts_b(t: L.Wts) -> List<&2, F32>:
 
 def ctx_xc(c: L.Ctx) -> List<&2, List<&2, F32>>:
   match c:
-    case L.Ctx{rate, scale, depth, x, xc, y}:
+    case L.Ctx{rate, scale, rows, xc, y}:
       xc
 
 def run_wts(r: L.Run) -> L.Wts:
@@ -515,8 +510,8 @@ law step_b:
 
 def step_b(ctx, wts):
   match ctx wts:
-    case L.Ctx{rate, scale, depth, x, xc, y} L.Wts{w, b}:
-      vec_keep(b, L.Grad.diff(L.Fwd.par(depth, x, w, b), y, scale), rate)
+    case L.Ctx{rate, scale, rows, xc, y} L.Wts{w, b}:
+      vec_keep(b, L.Grad.diff(L.Fwd.tree(rows, w, b), y, scale), rate)
 
 law step_w:
   for +ctx: L.Ctx
@@ -526,9 +521,9 @@ law step_w:
 
 def step_w(ctx, wts, e):
   match ctx wts:
-    case L.Ctx{rate, scale, depth, x, xc, y} L.Wts{w, b}:
-      %vec_keep(b, L.Grad.diff(L.Fwd.par(depth, x, w, b), y, scale), rate) : {List.replicate(Nat, _, List.length(&2, List<&2, F32>, xc)) == lens(L.Upd.rows(w, T.Mat.seq(T.Rows.transpose(List.length(&2, F32, b), L.Grad.diff(L.Fwd.par(depth, x, w, b), y, scale)), xc), rate)) : List<&2, Nat>}
-      upd_w(w, T.Rows.transpose(List.length(&2, F32, b), L.Grad.diff(L.Fwd.par(depth, x, w, b), y, scale)), xc, rate, List.length(&2, F32, b), List.length(&2, List<&2, F32>, xc), e, transpose_count(List.length(&2, F32, b), L.Grad.diff(L.Fwd.par(depth, x, w, b), y, scale)), {==})
+    case L.Ctx{rate, scale, rows, xc, y} L.Wts{w, b}:
+      %vec_keep(b, L.Grad.diff(L.Fwd.tree(rows, w, b), y, scale), rate) : {List.replicate(Nat, _, List.length(&2, List<&2, F32>, xc)) == lens(L.Upd.rows(w, T.Mat.seq(T.Rows.transpose(List.length(&2, F32, b), L.Grad.diff(L.Fwd.tree(rows, w, b), y, scale)), xc), rate)) : List<&2, Nat>}
+      upd_w(w, T.Rows.transpose(List.length(&2, F32, b), L.Grad.diff(L.Fwd.tree(rows, w, b), y, scale)), xc, rate, List.length(&2, F32, b), List.length(&2, List<&2, F32>, xc), e, transpose_count(List.length(&2, F32, b), L.Grad.diff(L.Fwd.tree(rows, w, b), y, scale)), {==})
 
 # A run
 
