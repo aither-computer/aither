@@ -87,9 +87,9 @@ Linear on 2026-12-10; Linear is closed).
   merge it yourself. `main` is protected: no direct push.
 - The older project "Aither Platform" (#14 to #51, label `legacy`) is
   closed: an earlier design. Do not change it unless the user asks.
-- Decision #593: the metadata (jobs, runs, catalog) goes in PostgreSQL for
-  now, on its own db VM, behind a Bend `meta` interface (#596), through
-  `pg` (#594). `pgb` (#597 to #602) replaces that PostgreSQL with a Bend
+- Decision #597: the metadata (jobs, runs, catalog) goes in PostgreSQL for
+  now, on its own db VM, behind a Bend `meta` interface (#600), through
+  `pg` (#598). `pgb` (#601 to #606) replaces that PostgreSQL with a Bend
   server that speaks its protocol.
 
 ## Research
