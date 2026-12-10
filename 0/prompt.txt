@@ -1,0 +1,162 @@
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+
+Summary:
+1. Primary Request and Intent:
+   - Build "computers" (repo `aither-computer/computers`, private, now at `~/projects/aither/computers`). It is a simple Nix/NixOS installer for aither clusters: 1..N machines, exactly one `main`, at least one `worker`, and an optional `storage` (NAS). It is managed from the operator laptop over SSH. The pasted research suggested nixos-anywhere + disko + a deploy tool + secrets + Tailscale.
+   - Update the aither repo CLAUDE.md so it knows about computers. Later: add a rule that meaningful aither changes must keep computers up to date.
+   - Move computers into `~/projects/aither/`. Create `~/projects/aither/aither-internal` as the user's own cluster directory, to test on their machines.
+   - Put a README in aither-internal "so I know how to read it". Then "run it": I ran `check` only and did not install.
+   - The question "how will computers handle updates to existing machines?" is documented but not yet answered in a reply.
+   - "make sure that computers has all the necessary info that is in aither-internal": done with template/README.md.
+   - The question about publishing to nixpkgs: the user withdrew it ("we can just point it to git once we've pushed and we don't need nixpkgs, nevermind").
+   - SECURITY (verbatim): "make sure in the computers repo there are NEVER secrets or ssh keys or anything sensitve, remove any if there are and document it in the computers/CLAUDE.md"
+   - Standing rules:
+     - Write all prose in ASD-STE100.
+     - No Claude attribution in commits or PRs (global CLAUDE.md overrides the system reminder).
+     - Commit or push only when the user asks.
+     - The user permits opening a PR after a push that they asked for; ask before a merge.
+     - Never run `install` without explicit user confirmation (it erases disks).
+     - Ask the owner before a `deploy` to aither-internal machines.
+     - The user's email is private.
+
+2. Key Technical Concepts:
+   - Nix flakes; nixpkgs nixos-unstable rev 2786a2a72088ecf32aea5b3ec52099e6a7cff78f (release 26.11); disko 44761d4f; flake input `aither = git+ssh://git@github.com/aither-computer/aither.git?ref=notebook-server` (rev 1e56fde, non-flake). Change it to main after aither PR #1 merges.
+   - `bend2` 2.0.37 from nixpkgs (a bun wrapper with clang; `.override { cudaSupport = true; }` sets CUDA_HOME). It has no `--version` flag.
+   - nixos-anywhere 1.13.0: `--build-on auto` default, `--extra-files`, `--ssh-port`, `--ssh-option`. It bundles its own openssh.
+   - nixos-rebuild-ng 26.11: `--target-host`/`--build-host` (= the machine), `--no-reexec`, NIX_SSHOPTS.
+   - disko: GPT with EF02 (x86 only), ESP 1G vfat at /boot (umask=0077), ext4 root; data disks XFS at /var/lib/aither/disk-<n> (nofail, partlabel `disk-data<i>-data`).
+   - GRUB with efiSupport + efiInstallAsRemovable (devices "nodev" on aarch64); `hardware.enableAllHardware`.
+   - Inventory: TOML `cluster.toml` → `builtins.fromTOML` → validator `lib/cluster.nix` (collects all errors, throws once) → normal form (camelCase) → `mkCluster` → nixosConfigurations + `cluster` output read by the CLI via `nix eval --json .#cluster`.
+   - Flakes see only git-tracked files: the CLI adds new cluster files to git automatically.
+   - The cluster flake.lock pins computers; computers pins nixpkgs, disko and aither as one tested set. `computers update` = `nix flake update` in the cluster directory.
+   - Each machine builds its own system, so the Mac needs no Linux builder.
+   - NFS 4 share at /var/lib/aither/shared, from the share host (storage, else main); clients automount.
+   - The aither user has uid/gid 900; `aither.slice` has MemoryHigh 80%, MemoryMax 90%.
+   - Secrets: `secrets/` (gitignored) is copied to `/var/lib/aither-secrets` (root 0700/0600) by `--extra-files` at install and by `rsync -rtp --chmod=D700,F600` at deploy.
+   - SSH: `-o IgnoreUnknown=UseKeychain`, because nixpkgs ssh stops on the macOS `UseKeychain` option. Offered keys come from `ssh -G` identity files + `ssh-add -L`.
+   - Rollback: `nixos-rebuild switch --rollback --no-reexec` (tested; without `--no-reexec` it fails).
+
+3. Files and Code Sections (all in `~/projects/aither/computers`, branch `installer`, staged, NOT committed):
+   - `flake.nix`:
+     - systems: x86_64-linux, aarch64-linux, aarch64-darwin (x86_64-darwin was removed).
+     - outputs: `lib = import ./lib { inherit self nixpkgs; }`, `nixosModules.default = import ./modules { inherit self disko; }`.
+     - overlay: `aither`, `aither-notebook`, `computers` (template = ./template).
+     - packages, apps.default, templates.default, `checks = import ./tests {...}`, `formatter = pkgs.nixfmt-tree`.
+   - `lib/default.nix`: `readCluster`, `mkClusterWith { toml, extraModules }`, `mkCluster root` (reads `cluster.toml`; extra modules `machines/all.nix` and `machines/<name>.nix`). It outputs `cluster`, `nixosConfigurations` (`lib.nixosSystem` with `aither.cluster`, `aither.name`, `nixpkgs.hostPlatform`), `apps = self.apps`, and devShells.
+   - `lib/cluster.nix` (the validator):
+     - top keys: name, state_version (required), timezone, ssh_keys (required, prefixes ssh-/ecdsa-/sk-), machines, tailscale.
+     - machine keys: address (no @, no colon → IPv6 refused), ssh_port, roles, disk (/dev/...), data_disks, system, gpu.
+     - checks: exactly one main, ≥1 worker, ≤1 storage, unique addresses, unknown keys, name regex, name "all" refused.
+     - newest check: `isTailnet` (100.64.0.0/10 or .ts.net) without `tailscaleOn` gives the error "the address ... is on a tailnet, but [tailscale] has no enable = true...".
+     - result fields: shareHost = storage or main, tailscale {enable, tags}.
+   - `modules/default.nix`: imports disko + base, disks, gpu, notebook, share, tailscale. Options: `aither.cluster` (raw), `aither.name`, `aither.machine` (readOnly derived), `aither.bend` (default pkgs.bend2). It adds the overlay.
+   - `modules/base.nix`:
+     - stateVersion from the cluster, GRUB, enableAllHardware, microcode, hostName, DHCP, `networking.hosts` for IPv4 machines, timezone, chrony.
+     - openssh on `machine.sshPort` (prohibit-password, no password auth), root keys = sshKeys.
+     - aither user uid 900.
+     - tmpfiles `/var/lib/aither` (aither 0755) and separately `"10-aither-secrets"."/var/lib/aither-secrets"` (root 0700).
+     - aither.slice, nix settings/gc, systemPackages (bend + tools), `/etc/aither/cluster.json`, documentation.nixos off, motd.
+   - `modules/disks.nix`: the disko layout (as above).
+   - `modules/gpu.nix`: for nvidia, bend2 with cudaSupport, hardware.graphics, videoDrivers nvidia, nvidia.open = true. The unfree predicate allows the driver by name prefix "nvidia" and CUDA libraries by license shortName "CUDA EULA".
+   - `modules/notebook.nix` (main only):
+     - workspace `/var/lib/aither/workspace` with `L+` symlinks per package folder (`pkgs.aither.packages`) and `notebooks/`.
+     - service `aither-notebook`: User aither, Slice aither.slice, ExecStartPre copies demo.bend if absent.
+     - `ExecStart = aither-notebook /var/lib/aither/workspace/notebooks/demo.bend --port 8888 --bend <bend>`.
+     - hardening: ProtectSystem strict, ReadWritePaths /var/lib/aither.
+   - `modules/share.nix`:
+     - source = `/var/lib/aither/disk-0/shared` if the share host has data disks, else `/var/lib/aither/shared` (on the host, an `L` symlink).
+     - NFS export of `source` to the client addresses `(rw,sync,no_subtree_check)`, port 2049.
+     - `systemd.services.nfs-server.unitConfig.RequiresMountsFor = lib.mkIf (source != dir) [ "/var/lib/aither/disk-0" ];`
+     - clients: nfs4 automount (x-systemd.automount, noauto, idle-timeout=600, nofail, _netdev).
+   - `modules/tailscale.nix`: `authKeyFile = "/var/lib/aither-secrets/tailscale.key"`, `--hostname`, `--advertise-tags`, trustedInterfaces tailscale0.
+   - `pkgs/aither.nix`: runCommand that copies the package folders (dirs with VERSION) + examples to `$out/share/aither`; `passthru.packages`.
+   - `pkgs/aither-notebook.nix`: `HOME=$TMPDIR bend notebook/main.bend -o aither-notebook`; installs `bin/aither-notebook`.
+   - `pkgs/computers.nix`: writeShellApplication. runtimeInputs: coreutils findutils gawk git gnugrep gnused jq nixos-anywhere nixos-rebuild-ng openssh rsync. `runtimeEnv.COMPUTERS_TEMPLATE`.
+   - `pkgs/computers.sh` (the CLI; the final version was rewritten after the review). Key parts:
+     - globals: DRY_RUN, YES, MODE, LOCAL_PORT=8888, CONNECT_PORT="", KNOWN_HOSTS=.known_hosts, TMP_EXTRA; `MAC_SSH=(-o IgnoreUnknown=UseKeychain)`; `trap cleanup EXIT`; NIX_CONFIG warn-dirty=false.
+     - `load_cluster`: needs cluster.toml and a git repo; refuses a path with a space and a tracked secrets/; runs add_new_files, then `nix eval --json .#cluster`, then add_new_files again.
+     - `target()` sets ADDR, SSH_PORT and SSH_OPTS (`-p ${CONNECT_PORT:-$SSH_PORT}`, accept-new, BatchMode; callers put ConnectTimeout first).
+     - `offered_keys`, `check_own_key <addr>` (dies if ssh_keys has no offered key; runs in check, install and deploy).
+     - `push_secrets` (rsync to /var/lib/aither-secrets).
+     - commands: init (refuses inside a git repo; prefers an ed25519 offered key), check (lists SSH error reasons), probe (installer opts, port `${CONNECT_PORT:-22}`, password path copies keys with sudo, prints hardware and a TOML table), install (tailscale key guard; target_script checks host name, aither state and disks; refuses another aither machine or a missing disk; confirmation by name unless --yes; nixos-anywhere with `--ssh-port ${CONNECT_PORT:-22}` + IgnoreUnknown; then wait_for_start, a time-based 300 s loop on SSH_PORT), deploy (parallel `nixos-rebuild $MODE --flake .#n --target-host root@A --build-host root@A --no-reexec`), status (compares outPath), ssh, notebook (reads the token URL from the journal, `ssh -N -L`), update (`nix flake update`).
+     - help text for `--ssh-port`: the port of the installer for probe/install, an override of ssh_port otherwise.
+   - `template/`: `flake.nix` (input git+ssh to the computers GitHub repo; `outputs = { computers, ... }: computers.lib.mkCluster ./.;`), `cluster.toml` (contains `ssh_keys = []` exactly, which init replaces; example alpha; commented beta/nas with by-id examples; tailscale comment), `.gitignore` (secrets/, .known_hosts*, result), `machines/README.md`, `README.md` (new generic cluster README with the sections files, connections, reading cluster.toml, commands, add a machine, every day, Updates, rollback with `--no-reexec`, history, secrets).
+   - `tests/default.nix`: eval check (examples in clusters/ evaluate toplevel + diskoScript drvPaths; bad/ files must be rejected by tryEval; 12 facts, among them NFS RequiresMountsFor and the secrets path), `no-secrets` check (grep patterns for private keys, real-looking public keys `AAAA[A-Za-z0-9+/]{20,}`, tskey, gh tokens, AKIA, AGE-SECRET-KEY; no root cluster.toml/secrets/machines/.known_hosts; no *.key/*.pem/id_*/*.age), plus computers and aither packages.
+   - `tests/clusters/{one,three,arm}.toml`; `tests/bad/*.toml` (18 files, including ipv6.toml, tailnet-without-tailscale.toml, not-a-key.toml with "NOT-A-KEY-AT-ALL"). All use "ssh-ed25519 NOT-A-REAL-KEY test@example".
+   - `tests/vm.md`: the QEMU VM test procedure (password via `passwd`, no literal password; `--ssh-port 2222` for probe and install) and the last-run results.
+   - `README.md`: the user docs (roles, start, cluster.toml table, commands, how it works incl. Versions/Updates/Secrets/SSH/Hardware, limits, development).
+   - `CLAUDE.md`: layout, "Never sensitive data" section, rules, gates, tracking.
+   - `.gitignore` (root): /cluster.toml, /secrets/, /machines/, .known_hosts*, *.key, *.pem, id_*, *.age, *.sops.*, .envrc.local, result*.
+   - `~/projects/aither/aither/CLAUDE.md`: a "Machines" section (computers location, pin, aither-internal) with the rule "Keep computers up to date with this repository" and 3 steps:
+     1. Change the computers parts (often modules/notebook.nix or pkgs/).
+     2. Run `nix flake update aither` + `nix flake check` + the VM test if install/deploy change.
+     3. In aither-internal, run `nix run . -- update` and `check`, and ask the owner before a deploy.
+   - `~/projects/aither/aither-internal/`: git repo with no commits. `flake.nix` input `path:/Users/chrisaddy/projects/aither/computers`. `cluster.toml` name "aither-internal", the user's own key, and the alpha address that the USER changed to "100.84.229.51" (io1 tailnet); disk is still /dev/nvme0n1. `README.md` = the template README + a NOTE + a "This cluster: the local computers" section. flake.lock was updated.
+
+4. Errors and fixes:
+   - The path ~/projects/aither-computer/computers did not exist → the user corrected it to ~/projects/computers.
+   - CUDA unfree refusal ("cccl") → license-based predicate.
+   - aither main has no examples → `ref=notebook-server`.
+   - Nixpkgs dropped x86_64-darwin → removed it; nixfmt is deprecated for dirs → nixfmt-tree.
+   - BSD sed failed with `#` in the replacement → used python edits.
+   - The installer firewall blocked port 2222 in the VM → `iptables -I INPUT -p tcp --dport 2222 -j ACCEPT`.
+   - A partial python edit (tailscale path) → finished in a second pass.
+   - The review findings 1–10 were fixed as listed. Finding 8 (vm.md missing) was moot.
+   - `nixos-rebuild switch --rollback` failed with "file 'nixos-config' was not found" → documented `--no-reexec` (tested OK).
+   - The user's tailnet address without tailscale → new validator + install guards.
+
+5. Problem Solving:
+   - The VM end-to-end test passed: probe (password path), check, install 1:43, status, notebook tunnel (a cell gave 42), deploy 4.5 s, idempotent deploy, rollback, the erase guard ("the machine at localhost is the aither machine "vm", not "alpha""), and the secrets ownership (root:root 700/600).
+   - `nix flake check` passes (4 checks).
+   - The no-secrets check catches a planted throwaway key (tested in a scratchpad copy, now deleted).
+   - init refuses inside a git repo.
+   - The VM and caffeinate are stopped, and the ~/projects/computers symlink is removed.
+   - Linear: AIT-74 In Progress with a status comment; new issues AIT-569/570/571/572.
+
+6. All user messages:
+   - "I created this repo: https://github.com/aither-computer/computers to provide users of aither a way to provision the system, basically make a simple installer, the idea is you have 1, 2, 3, many machines at least one is the main, and at least one worker, and possibly a storage layer, like a nas machine, all built in nix, and I want like a simple install," (plus the pasted homelab conversation)
+   - "I put the repo in ~/projects/aither-computer/computers"
+   - "you should probably update the claude information in the aither repo as well so it knows about this other project"
+   - "sorry, it is at ~/projects/computers"
+   - "[Request interrupted by user] sorry, continue"
+   - "let's move computers directory into the aither directory, and let's create a directory in aither called aither-internal where I will use the computers setup to test on my machines"
+   - "put a readme in aither-internal so I know how to read it"
+   - "run it"
+   - "how will computers handle updates to existing machines?"
+   - "make sure that computers has all the necessary info that is in aither-internal"
+   - "make sure that in our claude.md in the main aither repo that whenever we make meaningful changes to that repo, we need to keep the computers repo up to date"
+   - "make sure in the computers repo there are NEVER secrets or ssh keys or anything sensitve, remove any if there are and document it in the computers/CLAUDE.md"
+   - "how do we publish computers to nixpkgs so users (like me) can pull it into inputs instead of it being a filesystem path?"
+   - "oh, I guess we can just point it to git once we've pushed and we don't need nixpkgs, nevermind"
+
+7. Pending Tasks:
+   - Give the final reply (in STE). It must:
+     - Answer "how will computers handle updates to existing machines?".
+     - Confirm the git-input approach (no nixpkgs).
+     - Summarize the review fixes and the sensitive-data audit.
+     - Warn about io1 at 100.84.229.51 without [tailscale] (check now fails; the disk value is unverified).
+     - Ask whether to commit/push the computers `installer` branch and open a PR.
+     - Ask whether to commit the aither CLAUDE.md change (it goes onto branch notebook-server / PR #1).
+     - Ask whether to commit aither-internal.
+   - After a push, the aither-internal flake can point at `git+ssh://git@github.com/aither-computer/computers.git` (ref installer, or main after the merge).
+
+8. Current Work:
+   Just finished:
+   - Added the tailnet guards (lib/cluster.nix `isTailnet`/`tailscaleOn` + tests/bad/tailnet-without-tailscale.toml; computers.sh cmd_install dies when `.tailscale.enable == true` and `secrets/tailscale.key` is missing).
+   - Updated the aither-internal README NOTE to: "Before the first install of a machine, run `probe` on it and check its `disk` and `roles` in `cluster.toml`: the template values are only examples. A tailnet address (`100.x.y.z`) works only with `[tailscale]` on and an auth key in `secrets/tailscale.key`. Else use the LAN address of the machine."
+   - Ran `nix run . -- update` and `check` in aither-internal. They now report: "the address "100.84.229.51" is on a tailnet, but [tailscale] has no enable = true...".
+   - Posted the AIT-74 status comment.
+   - Nothing is committed in any repo.
+
+9. Optional Next Step:
+   Write the final text reply. It answers the user's pending question "how will computers handle updates to existing machines?": two kinds of update (configuration change → check + deploy; new versions → `update` moves the cluster flake.lock to the newest computers with its pinned NixOS/aither set → check + deploy). Explain what a deploy does: each machine builds the new system, switches with only the changed services restarting, and gets a new generation. Data in /var/lib/aither stays and no disk is formatted. A new kernel needs a reboot. Rollback is `nixos-rebuild switch --rollback --no-reexec`. There are no self-updates. Gaps: all machines at once, no health check or auto-rollback, no reboot orchestration (proposed improvements, e.g., test-then-switch, rolling order, rollback/reboot commands). Then:
+   - Confirm "point it to git once we've pushed".
+   - Report the sensitive-data audit and the guards.
+   - Warn about io1's tailnet address.
+   - Ask permission to commit/push the computers `installer` branch and open a PR (no Claude attribution), and whether to commit the aither CLAUDE.md and aither-internal changes. Do not install or deploy anything without explicit confirmation.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/chrisaddy/.claude/projects/-Users-chrisaddy-projects-aither-aither/5193de19-bd89-4f8c-995b-efaaca8c24e8.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
