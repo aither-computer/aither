@@ -32,10 +32,16 @@ jobs:
               gh pr edit "$n" -R "$REPO" --base "$BASE"
             done
 
+      # The ref goes into the URL path: encode each part of the name, so a
+      # name such as feature#12 does not end at the '#'.
       - name: Delete the branch
         run: |
-          if gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH"; then
+          ref=$(jq -rn --arg b "$BRANCH" '$b | split("/") | map(@uri) | join("/")')
+          if out=$(gh api -X DELETE "repos/$REPO/git/refs/heads/$ref" 2>&1); then
             echo "deleted $BRANCH"
-          else
+          elif grep -q 'Reference does not exist' <<<"$out"; then
             echo "$BRANCH is gone already"
+          else
+            echo "$out" >&2
+            exit 1
           fi
