@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>bs5e24jaq</task-id>
+<tool-use-id>toolu_01Eh6SMwH2T1LDKW1ZpSdzD4</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-chrisaddy-projects-aither-aither/e11fb73e-22da-4860-a1a1-26a99cb53f20/tasks/bs5e24jaq.output</output-file>
+<status>completed</status>
+<summary>Background command "Install the VM with computers install" completed (exit code 0)</summary>
+</task-notification>
