@@ -24,6 +24,7 @@ jobs:
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.pull_request.head.ref }}
       BASE: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     # bash -eo pipefail: a failed command stops the step before the delete.
     defaults:
       run:
@@ -43,11 +44,24 @@ jobs:
           done
 
       # The ref goes into the URL path: encode each part of the name, so a
-      # name such as feature#12 does not end at the '#'.
+      # name such as feature#12 does not end at the '#'. A branch that moved
+      # after the merge keeps its new commits: it is deleted only at the
+      # merged head. matching-refs answers 200 with a list, empty when the
+      # branch is gone; any error stops the job. On an error, gh prints the
+      # JSON body on stdout.
       - name: Delete the branch
         run: |
           ref=$(jq -rn --arg b "$BRANCH" '$b | split("/") | map(@uri) | join("/")')
-          # On an error, gh prints the JSON body of the response on stdout.
+          refs=$(gh api "repos/$REPO/git/matching-refs/heads/$ref")
+          tip=$(jq -r --arg r "refs/heads/$BRANCH" '.[] | select(.ref == $r) | .object.sha' <<<"$refs")
+          if [ -z "$tip" ]; then
+            echo "$BRANCH is gone already"
+            exit 0
+          fi
+          if [ "$tip" != "$HEAD_SHA" ]; then
+            echo "::warning::$BRANCH moved after the merge ($HEAD_SHA to $tip); it stays."
+            exit 0
+          fi
           if out=$(gh api -X DELETE "repos/$REPO/git/refs/heads/$ref"); then
             echo "deleted $BRANCH"
           elif jq -e '.status == "422" and .message == "Reference does not exist"' <<<"$out" >/dev/null 2>&1; then
