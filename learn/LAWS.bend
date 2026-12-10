@@ -6,6 +6,7 @@
 # pass. The values are checked at run time in check.bend.
 
 import Base
+import ../tensor/tensor.bend as T
 import ./learn.bend as L
 
 # Shuffle and split
@@ -71,3 +72,21 @@ law fit_losses:
   for +d: Nat
   for +xs: List<&2, L.Example>
   {List.length(&2, F32, L.Fit.losses(L.Fit.train(k, steps, rate, d, xs))) == steps : Nat}
+
+# Training keeps the shape of the model: the weights of a fit have k rows
+# of d numbers, and its biases have k numbers, for any examples.
+law fit_weights_valid:
+  for +k: Nat
+  for +steps: Nat
+  for +rate: F32
+  for +d: Nat
+  for +xs: List<&2, L.Example>
+  {T.Tensor.valid(L.Model.w(L.Fit.model(L.Fit.train(k, steps, rate, d, xs)))) == True{} : Bool}
+
+law fit_biases_valid:
+  for +k: Nat
+  for +steps: Nat
+  for +rate: F32
+  for +d: Nat
+  for +xs: List<&2, L.Example>
+  {T.Tensor.valid(L.Model.b(L.Fit.model(L.Fit.train(k, steps, rate, d, xs)))) == True{} : Bool}

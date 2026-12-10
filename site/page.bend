@@ -203,7 +203,7 @@ def Page.proof() -> String:
 <div>
 <p>This law is in the tensor package. It states that the matrix product that runs in parallel gives the same result as the product that runs in sequence, for all matrices and for each depth of the division.</p>
 <p>The checker of Bend accepts the proof. A second, small kernel with a proof of its own in Lean checks it again.</p>
-<p>The nine packages with laws state 35 of them. All 35 are proved.</p>
+<p>The nine packages with laws state 37 of them. All 37 are proved.</p>
 </div>
 <pre class=\"screen\"><i># tensor/LAWS.bend</i>
 law par_is_seq:

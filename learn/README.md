@@ -104,6 +104,10 @@ Run `check.bend` from the root of the repository: it trains on
 - `fwd_par_is_seq`: the forward pass in parallel is the forward pass in
   sequence, for each depth of the division.
 - `train_losses`, `fit_losses`: a run records one loss for each step.
+- `fit_weights_valid`, `fit_biases_valid`: training keeps the shape of the
+  model. The weights of a fit have k rows of d numbers and its biases have
+  k numbers, so both tensors are valid for any examples and any count of
+  steps.
 - `softmax_count`, `onehot_count`, `predict_count`: the counts of the
   parts.
 
