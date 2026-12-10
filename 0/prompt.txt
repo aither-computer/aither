@@ -1,0 +1,74 @@
+<task-notification>
+<task-id>a0a2379d4144df17f</task-id>
+<tool-use-id>toolu_01L4JNVPVBwMiT4coqag4zGW</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-chrisaddy-projects-aither-aither/e11fb73e-22da-4860-a1a1-26a99cb53f20/tasks/a0a2379d4144df17f.output</output-file>
+<status>completed</status>
+<summary>Agent "Review the computers installer" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>**Verdict: FAIL**
+
+**Findings (most severe first)**
+
+1. **High: `deploy` can make all machines refuse your SSH key.** `/Users/chrisaddy/projects/computers/pkgs/computers.sh:426-459`
+   - `cmd_install` (line 363) and `cmd_check` (line 212) call `check_own_key`, but `cmd_deploy` does not.
+   - Trigger: put a key in `ssh_keys` that is not on this computer, or paste a cut key. Then run `computers deploy`.
+   - All machines get the new `/etc/ssh/authorized_keys.d/root` at the same time. After that, `computers ssh alpha` gives `Permission denied (publickey)`.
+   - The root password is locked. nixos-anywhere runs `nixos-install --no-root-passwd`, and `update-users-groups.pl:309` writes `!`. To recover, you must start each machine from a rescue medium.
+   - The guard itself is also weak (lines 126-131, 167). `own_keys` counts every `~/.ssh/*.pub`, but `ssh` offers only the default identity files and the agent keys.
+   - Trigger: you have `~/.ssh/aws.pub` and `~/.ssh/id_rsa.pub`, no `id_ed25519.pub`, and `aws` is not in the agent. `init` writes the `aws` key, and `check_own_key` passes.
+   - The install then completes, because `probe` copied all your keys to the installer. But `wait_for_start` times out, because the new system accepts only the `aws` key.
+
+2. **High: `install` does not stop when `ssh_port` is not 22.** `/Users/chrisaddy/projects/computers/pkgs/computers.sh:383`
+   - `install_one` gives nixos-anywhere the port of the *installed* system (`--ssh-port`). The USB installer listens on port 22.
+   - In `/nix/store/REDACTED.13.0/bin/.nixos-anywhere-wrapped`, nixos-anywhere adds `-p` to every SSH call (lines 233-235). It repeats `ssh-copy-id` with no limit (lines 546-565).
+   - It uses port 22 again only after a kexec (lines 812-819). It skips the kexec for an installer (lines 695-697).
+   - Trigger: start `beta` from `tests/clusters/three.toml` (`ssh_port = 2222`) from the USB stick. `computers install beta` repeats "Connection refused" at "Uploading install SSH keys" and does not stop.
+   - The CLI `--ssh-port` option applies only to `probe`.
+   - You also cannot apply a change of `ssh_port` to an installed machine. `deploy` connects on the new port, but sshd still listens on the old port.
+
+3. **Medium: notebook code can control the root-only secrets directory.** `/Users/chrisaddy/projects/computers/modules/base.nix:71-82`, `/Users/chrisaddy/projects/computers/modules/notebook.nix:61`, `/Users/chrisaddy/projects/computers/pkgs/computers.sh:148`
+   - `aither` owns `/var/lib/aither` (mode 0755), and the root-only `secrets` directory is in it. The owner of a parent directory can rename a child directory and put a new entry in its place.
+   - The notebook runs cell code as `aither`, and `ReadWritePaths` gives it `/var/lib/aither`. So a cell can run `mv secrets old; ln -s /etc/ssh/authorized_keys.d secrets`.
+   - At the next `deploy` with a local `secrets/`, rsync runs as root on the machine and follows the link. A local test confirmed this: rsync through a destination symlink changed the target directory from 0755 to 0700 and wrote the files into it.
+   - As root with `-a`, rsync also gives the target directory the uid of your Mac account. Then sshd (`StrictModes` is on by default) ignores `/etc/ssh/authorized_keys.d/root`. I did not test this sshd step.
+   - A simpler attack: a cell writes its own `secrets/tailscale.key`, and the root service `tailscaled-autoconnect` reads it.
+
+4. **Medium: shared data becomes hidden, or goes to the system disk.** `/Users/chrisaddy/projects/computers/modules/share.nix:12,22-27,41-53`, `/Users/chrisaddy/projects/computers/modules/disks.nix:13-30`
+   - **Case A: you add a storage machine.** Install the new `storage` machine, then `deploy` (README.md:97-101). The main then mounts the new share over its old `/var/lib/aither/shared`. The old data stays on the main, under the mount, and the workers see an empty share. Nothing copies the data, and the README gives no warning.
+   - **Case B: the first data disk does not mount at boot**, for example because it failed. A `nofail` mount is not ordered before `local-fs.target`. This comes from systemd.mount(5); I did not test it. So tmpfiles creates `disk-0/shared` on the system disk, and `nfs-server` exports it. The workers then write to the system disk, and no error shows.
+   - **Case C: you edit `data_disks` after the install.** disko gives each data partition the label `disk-data&lt;i&gt;-data` from its list position at install time, and `deploy` formats nothing.
+     - If you remove the first entry, the other disk does not mount, and Case B follows.
+     - If you add data disks to a share host that had none, the `L` rule (line 27) does not replace the existing directory. The local `/var/lib/aither/shared` and the export are then two different directories.
+
+5. **Medium-low: nothing checks which machine is at `address` before the erase.** `/Users/chrisaddy/projects/computers/pkgs/computers.sh:383-384`
+   - The install sets `UserKnownHostsFile=/dev/null` and `StrictHostKeyChecking=no`. It does not compare the host key with `.known_hosts`, and it does not read `/etc/aither/cluster.json` on the target.
+   - Trigger: DHCP gives the old address of `alpha` to the installed machine `beta`. Then `computers install alpha` starts a kexec on `beta` and erases its `/dev/nvme0n1`.
+   - The README example (README.md:123-124) and `template/cluster.toml:42-43` use `/dev/sdX` names, against the advice in README.md:137. On the kexec path, `probe` reads the names from the old kernel, but disko uses the names from the kexec kernel.
+
+6. **Low: `update` does not get a newer aither or NixOS.** `/Users/chrisaddy/projects/computers/pkgs/computers.sh:36,533-537`, `/Users/chrisaddy/projects/computers/README.md:159`
+   - `nix flake update` in the cluster directory changes only the `computers` input. nixpkgs, disko and aither stay at the versions in the `flake.lock` of this repository.
+   - A local test with three flakes confirmed this: the transitive input stayed at the version from the middle flake's lock file.
+   - So aither stays at `1e56fde`, and the help text "Get the newest versions of computers, aither and NixOS" is false.
+
+7. **Low: after a deploy, root does not own the secrets.** `/Users/chrisaddy/projects/computers/pkgs/computers.sh:148`, `/Users/chrisaddy/projects/computers/README.md:176-177`
+   - `rsync -a` as root keeps the sender's owner, and the script does not use `--numeric-ids`. So the files and the directory get your Mac uid and gid, for example 501:20.
+   - This conflicts with "mode 0600, root" in the README. The install path is correct (`tar --no-same-owner`). I did not run this as root.
+
+8. **Low: the README and CLAUDE.md link to a missing file.** `/Users/chrisaddy/projects/computers/README.md:204-205` and `/Users/chrisaddy/projects/computers/CLAUDE.md:41-42` refer to `tests/vm.md`, which is not in the tree.
+
+9. **Low: the nixpkgs `ssh` stops on a common macOS SSH config.** `/Users/chrisaddy/projects/computers/pkgs/computers.nix:30`
+   - The CLI puts nixpkgs `openssh` first in `PATH`. That `ssh` stops on `UseKeychain`, even in a `Host` block that does not match.
+   - A local test confirmed this: `Bad configuration option: usekeychain ... terminating`, exit 255. `/usr/bin/ssh` exits 0 on the same file.
+   - Every SSH step then fails. `check` and `status` hide the error and show only "no access" or "no answer". Your own `~/.ssh/config` passes.
+
+10. **Low: the validator accepts an IPv6 address, but the rest of the code does not support it.** `/Users/chrisaddy/projects/computers/lib/cluster.nix:52`, `/Users/chrisaddy/projects/computers/pkgs/computers.sh:148`, `/Users/chrisaddy/projects/computers/modules/share.nix:44`
+    - rsync reads `root@fd00::12:/var/lib/aither/secrets/` as the host `fd00` in daemon mode (tested). So `deploy` with a `secrets/` directory fails.
+    - The NFS device string has no brackets. I did not test the NFS mount.
+
+**Nits**
+- `pkgs/computers.sh:222,479`: `-o ConnectTimeout=5` has no effect. `ssh` keeps the first value, `ConnectTimeout=10` from `SSH_OPTS` (tested with `ssh -G`).
+- `pkgs/computers.sh:412-423`: each try can take up to 10 s (5 s connect plus 5 s sleep). So the wait can last 10 minutes, not the 5 minutes in the message.
+- `pkgs/computers.sh:386-399`: there is no trap. If you push Ctrl+C during nixos-anywhere, the copy of `secrets/` stays in `$TMPDIR`.
+- `README.md:178-179`: `hardware.enableAllHardware` adds only `virtio_net` and `vmxnet3` as network drivers to the initrd (all-hardware.nix:25-106). So the claim about network cards is false. It does no harm, because the system loads network drivers after the initrd.</result>
+<usage><subagent_tokens>261839</subagent_tokens><tool_uses>79</tool_uses><duration_ms>1338280</duration_ms></usage>
+</task-notification>
