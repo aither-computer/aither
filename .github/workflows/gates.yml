@@ -1,0 +1,91 @@
+# The gates of CLAUDE.md on each pull request and each push to main: the
+# laws (twice: bend2, then the proven kernel), the run-time checks with a
+# test PostgreSQL, and the native build of each program. Bend comes from the
+# nixpkgs that the computers repository pins, so CI builds with the Bend of
+# the machines.
+
+name: gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: laws, checks and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # aither-computer/computers flake.lock, input nixpkgs (bend2 2.0.37).
+      NIXPKGS: github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+
+      - name: Install Bend and PostgreSQL
+        run: |
+          nix profile install "$NIXPKGS#bend2" "$NIXPKGS#postgresql"
+          bend version
+
+      - name: Laws
+        run: bend PROOF.bend
+
+      # --verdict builds its kernel (~/.bend/bendtt) once with Lean v4.34.0.
+      - name: Cache the proven kernel
+        id: bendtt
+        uses: actions/cache@v6
+        with:
+          path: ~/.bend/bendtt
+          key: bendtt-${{ runner.os }}-bend2-2.0.37
+
+      - name: Install Lean for the proven kernel
+        if: steps.bendtt.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.34.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Laws, checked again by the proven kernel
+        run: bend PROOF.bend --verdict
+
+      - name: Start the test PostgreSQL of pg/README.md
+        run: |
+          initdb -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust
+          cat > "$RUNNER_TEMP/pgdata/pg_hba.conf" <<'EOF'
+          host all trusty   127.0.0.1/32 trust
+          host all postgres 127.0.0.1/32 trust
+          host all clear    127.0.0.1/32 password
+          host all all      127.0.0.1/32 scram-sha-256
+          EOF
+          postgres -D "$RUNNER_TEMP/pgdata" -p 55432 -k "$RUNNER_TEMP" -c listen_addresses=127.0.0.1 > "$RUNNER_TEMP/pg.log" 2>&1 &
+          for i in $(seq 30); do pg_isready -h 127.0.0.1 -p 55432 && break; sleep 1; done
+          psql -h 127.0.0.1 -p 55432 -U postgres \
+            -c "create user trusty superuser" \
+            -c "create user aither password 'secret' superuser" \
+            -c "create user clear password 'plain' superuser" \
+            -c "create database aither owner aither"
+
+      - name: Checks
+        env:
+          AITHER_PG_PORT: "55432"
+        run: bend check.bend
+
+      - name: Build the programs
+        run: |
+          bend notebook/main.bend -o aither-notebook
+          bend console/main.bend -o aither-console
+          bend serve/main.bend -o aither-serve
+
+      - name: Build the site (stops on a script)
+        run: |
+          mkdir -p site/dist
+          bend site/main.bend -o site/build
+          ./site/build
