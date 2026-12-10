@@ -1,0 +1,87 @@
+I created this repo: https://github.com/aither-computer/computers to provide users of aither a way to provision the system, basically make a simple installer, the idea is you have 1, 2, 3, many machines at least one is the main, and at least one worker, and possibly a storage layer, like a nas machine, all built in nix, and I want like a simple install, 
+
+<pasted_content id="6460">
+how can I manage a home lab where all the machines are nixos? like a single nixos config I can apply from my laptop over ssh basically
+
+The usual setup is one flake on your laptop with a nixosConfigurations.<host> for each machine. You then push those configs over SSH with one of three tools, from simplest to most capable.
+
+Repo layout
+homelab/
+├── flake.nix
+├── flake.lock
+├── modules/
+│   ├── common.nix        # users, ssh keys, tailscale, nix settings — every box
+│   └── k3s.nix           # role module
+├── hosts/
+│   ├── node1/{default.nix,hardware-configuration.nix,disko.nix}
+│   ├── node2/...
+│   └── node3/...
+└── secrets/              # sops-nix or agenix encrypted files
+nix
+# flake.nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    disko.url = "github:nix-community/disko";
+    disko.inputs.nixpkgs.follows = "nixpkgs";
+    sops-nix.url = "github:Mic92/sops-nix";
+  };
+
+  outputs = { nixpkgs, disko, sops-nix, ... }:
+  let
+    mkHost = name: nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { hostName = name; };
+      modules = [
+        disko.nixosModules.disko
+        sops-nix.nixosModules.sops
+        ./modules/common.nix
+        ./hosts/${name}
+      ];
+    };
+  in {
+    nixosConfigurations = nixpkgs.lib.genAttrs [ "node1" "node2" "node3" ] mkHost;
+  };
+}
+
+common.nix should at least include your SSH public key, services.openssh.enable = true, services.tailscale.enable = true, and nix.settings.trusted-users = [ "root" "chris" ]. The trusted-users line is what lets you push closures to the machine.
+
+Option 1: plain nixos-rebuild
+
+You don't need any extra tools for this:
+
+sh
+nixos-rebuild switch --flake .#node1 --target-host chris@node1 --sudo
+# --build-host node1  → build on the target instead of your laptop
+
+On older versions of nixos-rebuild, the flag is --use-remote-sudo instead of --sudo. This works fine for 2–3 machines, but you have to loop over hosts yourself and it deploys one host at a time.
+
+Option 2: Colmena (my pick for a homelab)
+
+Colmena deploys to many hosts in parallel, lets you tag hosts and deploy by tag, and can push secret files. Recent versions read your existing nixosConfigurations through colmenaHive. You add a little metadata:
+
+nix
+colmena = {
+  meta.nixpkgs = import nixpkgs { system = "x86_64-linux"; };
+  defaults = { imports = [ ./modules/common.nix ]; };
+  node1 = { deployment.targetHost = "node1"; deployment.tags = [ "k3s" "server" ]; imports = [ ./hosts/node1 ]; };
+  # ...
+};
+sh
+colmena apply                  # all hosts in parallel
+colmena apply --on @k3s        # by tag
+colmena apply --on node2 boot  # activate on next reboot
+colmena exec --on @all -- uptime
+Option 3: deploy-rs
+
+deploy-rs's main feature is "magic rollback": if the new config cuts off SSH (say, a bad firewall or network change), the machine reverts on its own. That's useful if a box sits somewhere awkward to reach. It takes a bit more boilerplate than Colmena.
+
+Other pieces you'll want
+Bootstrapping: use nixos-anywhere with a disko.nix per host. Boot any Linux (even the NixOS installer ISO) with SSH enabled, then run nix run github:nix-community/nixos-anywhere -- --flake .#node1 root@<ip>. It partitions the disk, installs NixOS, and reboots into your config. After that, Colmena manages the machine.
+Secrets: sops-nix or agenix. Both encrypt secrets to each host's SSH host key, so the k3s token and Tailscale auth key can live in the repo safely.
+Addressing: use Tailscale MagicDNS names as the targetHost values. Deploys then work from anywhere, not just from your LAN.
+Build location: the laptop builds everything by default and copies the results over. If the laptop is slow or not x86, set one node as a remote builder, or use --build-host.
+k3s: set services.k3s with role = "server" on one node and "agent" plus serverAddr/tokenFile on the others. Then the cluster config is versioned alongside everything else.
+
+For three nodes, I'd go with nixos-anywhere + disko to install, Colmena to deploy, and sops-nix for secrets. Day to day, that's one colmena apply from the laptop.
+</pasted_content id="6460">
