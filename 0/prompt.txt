@@ -1,0 +1,1 @@
+ok, just a general thing for our memory, while I want to move fast, I want to start putting everything into PRs that I can review, and same with linear, not just marking done, I want to be able to keep track of things while still moving quickly
