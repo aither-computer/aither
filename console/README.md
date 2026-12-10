@@ -49,5 +49,5 @@ login of exe.dev checks each user.
 
 - The facts are the ones of the last deploy. The page shows no live state
   of the machines.
-- No laws yet. `console-01` (AIT-185) is the UI framework that the console
+- No laws yet. `console-01` (#194) is the UI framework that the console
   will use.

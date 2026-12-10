@@ -27,8 +27,10 @@ only Bend's Base and each other.
 
 ## Roadmap
 
-The roadmap is in Linear (workspace `aithercomputer`, team `AIT`). It has
-one project for each package, in six pillars, and five phases:
+The roadmap is in the [issues](https://github.com/aither-computer/aither/issues)
+of this repository: a label `pkg:<name>` for each package, and a
+[milestone](https://github.com/aither-computer/aither/milestones) for each of
+the five phases:
 
 | Phase | Ends | Result |
 | --- | --- | --- |
