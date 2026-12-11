@@ -165,6 +165,7 @@ def Page.board.now() -> String:
 <p class=\"group\">Next</p>
 <div class=\"units\">
 " ++
+  Page.unit("next", "core", "Bytes, 64-bit integers, and a library of lemmas for the proofs of every package. The first 50 lemmas are proved.") ++
   Page.unit("next", "meta", "Jobs, runs and the catalog behind one interface, in PostgreSQL first.") ++
   Page.unit("next", "sched", "Jobs and tasks with retries, timeouts and logs that stay.") ++
   Page.unit("next", "cli", "One command-line tool: run a job, watch it, read its logs.") ++
@@ -203,7 +204,7 @@ def Page.proof() -> String:
 <div>
 <p>This law is in the tensor package. It states that the matrix product that runs in parallel gives the same result as the product that runs in sequence, for all matrices and for each depth of the division.</p>
 <p>The checker of Bend accepts the proof. A second, small kernel with a proof of its own in Lean checks it again.</p>
-<p>The nine packages with laws state 37 of them. All 37 are proved.</p>
+<p>The ten packages with laws state 87 of them. All 87 are proved.</p>
 </div>
 <pre class=\"screen\"><i># tensor/LAWS.bend</i>
 law par_is_seq:
