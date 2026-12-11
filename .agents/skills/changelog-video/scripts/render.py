@@ -2,14 +2,14 @@
 """Render a changelog script (JSON) to an MP4 with System 1 slides and narration.
 
     render.py script.json --out ~/Movies/aither-changelog/2026-12-10.mp4
-    render.py script.json --out x.mp4 --frames-only     # slides only, to look at them
-    render.py script.json --out x.mp4 --only 3,7        # redo some scenes
+    render.py script.json --out x.mp4 --frames-only --sheets   # slides and contact sheets
+    render.py script.json --out x.mp4 --only 3,7               # redo some scenes
 
 Each scene becomes one slide (headless Chrome, 1920x1080) held for the length
 of its narration (macOS say). Unchanged scenes are cached in the work folder.
 Writes <out>.srt beside the video. Stdlib only; needs Chrome, say and ffmpeg.
 """
-import argparse, concurrent.futures as cf, hashlib, html, json, os, re, shutil, subprocess, sys
+import argparse, concurrent.futures as cf, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = open(os.path.join(HERE, "..", "assets", "slide.html")).read()
@@ -41,6 +41,30 @@ def heading(s):
     return out
 
 
+def local_image(s):
+    """The local file of an image scene, or None (a URL, or not an image)."""
+    if s["kind"] != "image":
+        return None
+    src = os.path.expanduser(s["src"])
+    return os.path.abspath(src) if os.path.exists(src) else None
+
+
+def file_hash(path):
+    with open(path, "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()
+
+
+def publish(tmp, dst):
+    """Move a finished file into place: a reader sees the old or the new file, never a part."""
+    os.replace(tmp, dst)
+
+
+def temp_beside(dst):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(dst), prefix=".tmp-", suffix=os.path.splitext(dst)[1])
+    os.close(fd)
+    return tmp
+
+
 def body(s, work):
     k = s["kind"]
     note = f'<div class="note">{inline(s["note"])}</div>' if s.get("note") else ""
@@ -69,12 +93,19 @@ def body(s, work):
         cells = "".join(f'<div class="stat"><div class="v">{inline(x["value"])}</div><div class="l">{inline(x["label"])}</div></div>' for x in s["stats"])
         return heading(s) + f'<div class="stats" style="--n:{min(len(s["stats"]), 4)}">{cells}</div>' + note
     if k == "image":
-        src = os.path.expanduser(s["src"])
-        if os.path.exists(src):
-            dst = os.path.join(work, "img-" + hashlib.sha1(src.encode()).hexdigest()[:10] + os.path.splitext(src)[1])
-            shutil.copyfile(src, dst)
-            src = "file://" + dst
-        return heading(s) + f'<div class="img"><img src="{html.escape(src)}"></div>' + cap
+        src = local_image(s)
+        if src:
+            # Named by content: two scenes with the same image share a file
+            # that never changes once it is in place.
+            dst = os.path.join(work, "img-" + file_hash(src)[:12] + os.path.splitext(src)[1])
+            if not os.path.exists(dst):
+                tmp = temp_beside(dst)
+                shutil.copyfile(src, tmp)
+                publish(tmp, dst)
+            url = "file://" + dst
+        else:
+            url = s["src"]
+        return heading(s) + f'<div class="img"><img src="{html.escape(url)}"></div>' + cap
     sys.exit(f"unknown scene kind: {k}")
 
 
@@ -95,28 +126,56 @@ def duration(path):
     return float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path))
 
 
+def scene_key(i, s, meta, voice, rate):
+    img = local_image(s)
+    inputs = [s, meta["title"], meta["left"], meta["menu"][i], voice, rate, TEMPLATE, LEXICON, img and file_hash(img)]
+    return hashlib.sha1(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[:12]
+
+
 def scene_job(i, s, meta, work, voice, rate, frames_only):
-    key = hashlib.sha1(json.dumps([s, meta["menu"][i], voice, rate, TEMPLATE, LEXICON], sort_keys=True).encode()).hexdigest()[:12]
-    base = os.path.join(work, f"{i:03d}-{key}")
-    page = TEMPLATE.replace("{{CLASS}}", s["kind"]).replace("{{MENU_LEFT}}", inline(meta["left"])) \
-        .replace("{{MENU_RIGHT}}", inline(meta["menu"][i])).replace("{{TITLE}}", inline(s.get("window") or meta["title"])) \
-        .replace("{{BODY}}", body(s, work))
+    base = os.path.join(work, f"{i:03d}-{scene_key(i, s, meta, voice, rate)}")
     if not os.path.exists(base + ".png"):
+        page = TEMPLATE.replace("{{CLASS}}", s["kind"]).replace("{{MENU_LEFT}}", inline(meta["left"])) \
+            .replace("{{MENU_RIGHT}}", inline(meta["menu"][i])).replace("{{TITLE}}", inline(s.get("window") or meta["title"])) \
+            .replace("{{BODY}}", body(s, work))
         open(base + ".html", "w").write(page)
+        tmp = temp_beside(base + ".png")
         sh(CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
-           "--window-size=960,540", "--default-background-color=FFFFFFFF", f"--screenshot={base}.png", "file://" + base + ".html")
+           "--window-size=960,540", "--default-background-color=FFFFFFFF", f"--screenshot={tmp}", "file://" + base + ".html")
+        publish(tmp, base + ".png")
     if frames_only:
         return base, 0.0
     if not os.path.exists(base + ".aiff"):
-        sh("say", "-v", voice, "-r", str(rate), "-o", base + ".aiff", spoken(s["narration"]))
+        tmp = temp_beside(base + ".aiff")
+        sh("say", "-v", voice, "-r", str(rate), "-o", tmp, spoken(s["narration"]))
+        publish(tmp, base + ".aiff")
     talk = duration(base + ".aiff")
     total = max(talk + PAD, float(s.get("min_seconds", 3)))
     if not os.path.exists(base + ".mp4"):
+        tmp = temp_beside(base + ".mp4")
         sh("ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", base + ".png", "-i", base + ".aiff",
            "-af", "apad", "-t", f"{total:.3f}", "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p",
            "-vf", "scale=1920:1080:flags=neighbor", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-           base + ".mp4")
+           "-f", "mp4", tmp)
+        publish(tmp, base + ".mp4")
     return base, talk
+
+
+def concat_entry(path):
+    """A line of an ffmpeg concat list: inside '...', a ' is written '\\''."""
+    return "file '" + path.replace("'", "'\\''") + "'\n"
+
+
+def sheets(work, bases):
+    """Contact sheets of the current scenes only, 4 by 3, in <work>/sheets."""
+    out = os.path.join(work, "sheets")
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    lst = os.path.join(out, "frames.txt")
+    open(lst, "w").write("".join(concat_entry(b + ".png") + "duration 1\n" for b in bases))
+    sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
+       "-vf", "scale=480:-1,tile=4x3", "-fps_mode", "passthrough", os.path.join(out, "sheet-%d.png"))
+    return sorted(os.path.join(out, f) for f in os.listdir(out) if f.startswith("sheet-"))
 
 
 def srt_time(t):
@@ -133,12 +192,13 @@ def main():
     ap.add_argument("--rate", type=int, default=None)
     ap.add_argument("--only", help="comma list of scene indexes to redo")
     ap.add_argument("--frames-only", action="store_true")
+    ap.add_argument("--sheets", action="store_true", help="contact sheets of the current slides in <work>/sheets")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
     doc = json.load(open(a.script))
     scenes = doc["scenes"]
-    out = os.path.expanduser(a.out)
-    work = os.path.expanduser(a.work or os.path.splitext(out)[0] + "-work")
+    out = os.path.abspath(os.path.expanduser(a.out))
+    work = os.path.abspath(os.path.expanduser(a.work or os.path.splitext(out)[0] + "-work"))
     os.makedirs(work, exist_ok=True)
     voice, rate = a.voice or doc.get("voice", "Samantha"), a.rate or doc.get("rate", 180)
     if a.only:
@@ -151,16 +211,21 @@ def main():
         if s["kind"] == "section":
             part = s.get("part") or s["title"]
         menu.append(f"{part + ' · ' if part else ''}{i + 1}/{len(scenes)}")
-    meta = {"title": doc.get("title", "aither changelog"), "left": f"{doc.get('title', 'aither changelog')} · {doc['day']}", "menu": menu}
+    title = doc.get("title", "aither changelog")
+    meta = {"title": title, "left": f"{title} · {doc['day']}", "menu": menu}
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         results = list(ex.map(lambda i: scene_job(i, scenes[i], meta, work, voice, rate, a.frames_only), range(len(scenes))))
+    if a.sheets:
+        for p in sheets(work, [b for b, _ in results]):
+            print(p)
     if a.frames_only:
-        for base, _ in results:
-            print(base + ".png")
+        if not a.sheets:
+            for base, _ in results:
+                print(base + ".png")
         return
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     lst = os.path.join(work, "concat.txt")
-    open(lst, "w").write("".join(f"file '{b}.mp4'\n" for b, _ in results))
+    open(lst, "w").write("".join(concat_entry(b + ".mp4") for b, _ in results))
     sh("ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", out)
     # Subtitles: each scene's sentences share its narration time by length.
     t, n, cues = 0.0, 1, []

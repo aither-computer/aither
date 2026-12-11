@@ -32,7 +32,7 @@ def window(day):
 
 
 def new_laws(repo, number):
-    diff = run("gh", "pr", "diff", str(number), "-R", repo, check=False)
+    diff = run("gh", "pr", "diff", str(number), "-R", repo)
     laws, path = [], None
     for line in diff.splitlines():
         if line.startswith("+++ b/"):
@@ -73,8 +73,9 @@ def issues(repo, rng, what):
 
 
 def runs(repo, start, end):
+    utc = lambda t: t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     items = gh_json("run", "list", "-R", repo, "--limit", "300",
-                    "--created", f"{start.date().isoformat()}..{end.date().isoformat()}",
+                    "--created", f"{utc(start)}..{utc(end)}",
                     "--json", "name,event,conclusion,headBranch,createdAt")
     summary = {}
     for r in items:
@@ -123,7 +124,7 @@ def main():
     a = ap.parse_args()
     repos = a.repo or [run("gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner").strip()]
     start, end, rng = window(a.day)
-    run("git", "fetch", "-q", "origin", check=False)
+    run("git", "fetch", "-q", "origin")
     data = {"day": a.day, "range": rng, "repos": {}}
     for repo in repos:
         data["repos"][repo] = {

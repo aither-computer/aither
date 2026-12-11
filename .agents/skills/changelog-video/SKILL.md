@@ -43,12 +43,12 @@ Paths below are relative to this skill's folder.
 5. **Look at the slides** before the narration:
 
    ```bash
-   scripts/render.py "$W/script.json" --out ~/Movies/aither-changelog/$D.mp4 --frames-only
-   ffmpeg -v error -y -pattern_type glob -i "$W/*.png" -vf "scale=480:-1,tile=4x4" "$W/sheet-%d.png"
+   scripts/render.py "$W/script.json" --out ~/Movies/aither-changelog/$D.mp4 --frames-only --sheets
    ```
 
-   Read the sheets. Fix text that is cut or crowded, then render again;
-   only changed scenes are made again.
+   It prints the contact sheets (4 by 3) of the current slides, in
+   `$W/sheets/`. Read them. Fix text that is cut or crowded, then render
+   again; only changed scenes are made again.
 
 6. **Render the video:**
 
