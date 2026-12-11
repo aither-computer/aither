@@ -78,8 +78,11 @@ Linear on 2026-12-10; Linear is closed).
   for the key. "Blocked by" is a GitHub issue dependency. An issue from
   Linear ends with "From Linear AIT-n": search `AIT-n` to find an old key.
 - Before work on a package, read its issue and set it to In Progress on
-  the board. After the work, update the issue and file an issue for each
-  thing that the work left open.
+  the board (github.com/orgs/aither-computer/projects/1; `gh project
+  item-add 1 --owner aither-computer --url <issue>` adds a new issue,
+  `gh project item-edit` sets a field; needs the `project` scope). After
+  the work, update the issue and file an issue for each thing that the
+  work left open.
 - Each change goes through a pull request that you open. CodeRabbit
   reviews it: answer each comment with a fix or a reason, until it and you
   agree. The ruleset of `main` needs the checks `laws, checks and builds`
