@@ -22,9 +22,12 @@ def gh_json(*args):
 
 
 def window(day):
-    """The local day as an ISO range for GitHub search, and for git."""
-    start = dt.datetime.combine(dt.date.fromisoformat(day), dt.time.min).astimezone()
-    end = start + dt.timedelta(days=1) - dt.timedelta(seconds=1)
+    """The local day as an ISO range for GitHub search, and for git. Each end
+    is its own local midnight, so a day with a DST change keeps its 23 or 25
+    hours."""
+    d = dt.date.fromisoformat(day)
+    start = dt.datetime.combine(d, dt.time.min).astimezone()
+    end = dt.datetime.combine(d + dt.timedelta(days=1), dt.time.min).astimezone() - dt.timedelta(seconds=1)
     return start, end, f"{start.isoformat(timespec='seconds')}..{end.isoformat(timespec='seconds')}"
 
 
