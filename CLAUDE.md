@@ -116,7 +116,7 @@ Keep it simple and easy to use.
 **Keep the site up to date.** A change that the site describes is not
 complete until the site carries it and is deployed: a package that starts
 to work or changes its state, a new item on the board, a change of the
-count of laws (`grep -c '^law ' */LAWS.bend`, the sum for the proof
+count of laws (`grep -c '^law ' */LAWS.bend */*/LAWS.bend`, the sum for the proof
 section), or a claim that is no longer true. Build, look at the page, deploy,
 and check the live page with `curl` (and the no-tracking check of
 `site/README.md`).
@@ -168,6 +168,8 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 
 - `%e : P` with `e : {a == b}`: `P` is the goal with `_` in the place of `b`. The new goal has `a` there. To go from `a` to `b`, state the lemma as `{b == a}` or use `Equal.sym(T, a, b, e)`.
 - A law parameter that the proof uses two times needs `for +x`.
+- An equality hypothesis used two times can be `for +e`. A function hypothesis cannot.
+- A proof about `U32` must not make the checker compare a `U32` form with its `Word` form by evaluation: it expands `2^32` (`Nat.double` recurses on unary numbers) and overflows the stack. Rewrite with a definitional lemma first (`u32_to_nat_def` in `core/lemmas/PROOF.bend`). Use the general lemmas of `core/lemmas` before proving a new one.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
 - When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
