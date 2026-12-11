@@ -9,7 +9,7 @@ Each scene becomes one slide (headless Chrome, 1920x1080) held for the length
 of its narration (macOS say). Unchanged scenes are cached in the work folder.
 Writes <out>.srt beside the video. Stdlib only; needs Chrome, say and ffmpeg.
 """
-import argparse, concurrent.futures as cf, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, concurrent.futures as cf, hashlib, html, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = open(os.path.join(HERE, "..", "assets", "slide.html")).read()
@@ -102,7 +102,7 @@ def body(s, work):
                 tmp = temp_beside(dst)
                 shutil.copyfile(src, tmp)
                 publish(tmp, dst)
-            url = "file://" + dst
+            url = pathlib.Path(dst).as_uri()
         else:
             url = s["src"]
         return heading(s) + f'<div class="img"><img src="{html.escape(url)}"></div>' + cap
@@ -141,7 +141,7 @@ def scene_job(i, s, meta, work, voice, rate, frames_only):
         open(base + ".html", "w").write(page)
         tmp = temp_beside(base + ".png")
         sh(CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
-           "--window-size=960,540", "--default-background-color=FFFFFFFF", f"--screenshot={tmp}", "file://" + base + ".html")
+           "--window-size=960,540", "--default-background-color=FFFFFFFF", f"--screenshot={tmp}", pathlib.Path(base + ".html").as_uri())
         publish(tmp, base + ".png")
     if frames_only:
         return base, 0.0

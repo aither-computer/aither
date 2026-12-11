@@ -87,13 +87,11 @@ def runs(repo, start, end):
 
 
 def commits(start, end):
-    log = run("git", "log", "origin/main", "--first-parent", "--no-merges",
+    """The first-parent history of main in the day: PR merges and direct commits."""
+    log = run("git", "log", "origin/main", "--first-parent",
               f"--since={start.isoformat()}", f"--until={end.isoformat()}",
-              "--format=%h%x09%s", check=False)
-    merges = run("git", "log", "origin/main", "--first-parent",
-                 f"--since={start.isoformat()}", f"--until={end.isoformat()}",
-                 "--format=%h%x09%s", check=False)
-    return [l.split("\t", 1) for l in (merges or log).splitlines() if "\t" in l]
+              "--format=%h%x09%s")
+    return [l.split("\t", 1) for l in log.splitlines() if "\t" in l]
 
 
 def digest(day, repos):
@@ -124,7 +122,8 @@ def main():
     a = ap.parse_args()
     repos = a.repo or [run("gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner").strip()]
     start, end, rng = window(a.day)
-    run("git", "fetch", "-q", "origin")
+    # Name the ref: a single-branch clone has no origin/main otherwise.
+    run("git", "fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
     data = {"day": a.day, "range": rng, "repos": {}}
     for repo in repos:
         data["repos"][repo] = {
