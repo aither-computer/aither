@@ -652,7 +652,8 @@ def w64_bound(h, l, dh, dl, x, hh, hl):
 # Nat.mod: divmod.go(n, m, d, r) counts n down, m down and r up, so r + m
 # stays the divisor minus one. When m reaches 0, the next step adds 1 to
 # the quotient d, reloads m with r (the divisor minus one) and sets r to 0.
-# go_skip runs t steps in which m does not reach 0.
+# go_skip runs t steps that do not take the reset: m counts down from
+# t + m and can end at 0 (then go_cycles takes the reset step).
 law go_skip:
   for +t: Nat
   for +n: Nat

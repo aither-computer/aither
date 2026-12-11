@@ -2,7 +2,8 @@
 # bend docs/spikes/w64/PROOF.bend (the root PROOF.bend does not import it).
 #
 # to_nat(x, w) is the meaning of a W64 for x = 2^32: hi * x + lo. It is a
-# statement only: at run time a Nat past 2^48 stops the program. The law
+# statement only: at run time a Nat result of 2^48 or more (above 2^48 - 1)
+# stops the program. The law
 # takes x with the hypothesis x == pow2(32n), so that 2^32 stays a variable
 # (bendlang/bend#993): the checker expands a closed 2^32 when it compares
 # two terms that hold it, and its stack overflows.
