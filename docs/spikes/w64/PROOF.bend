@@ -1,4 +1,5 @@
-# The proof of the law add_nat (LAWS.bend). Run: bend PROOF.bend
+# The proof of the law add_nat (LAWS.bend). Run from the repository root:
+# bend docs/spikes/w64/PROOF.bend (the root PROOF.bend does not import it).
 #
 # 1. Nat: the lemmas of add, double and mul that the steps need.
 # 2. Word(n): the ripple adder of Base (Word.adc) against Nat, for every n:
@@ -648,8 +649,10 @@ def w64_bound(h, l, dh, dl, x, hh, hl):
           Equal.sym(Nat, Nat.mul(Nat.add(h, 1n+dh), x), Nat.add(hx, Nat.add(x, dhx)), mul_add_r(h, 1n+dh, x)),
           Equal.cong(Nat, Nat, z => Nat.mul(z, x), Nat.add(h, 1n+dh), x, hh)))))
 
-# Nat.mod: divmod.go counts n down and m down, and starts m again at r
-# when it reaches 0. go_skip runs t steps that do not reach 0.
+# Nat.mod: divmod.go(n, m, d, r) counts n down, m down and r up, so r + m
+# stays the divisor minus one. When m reaches 0, the next step adds 1 to
+# the quotient d, reloads m with r (the divisor minus one) and sets r to 0.
+# go_skip runs t steps in which m does not reach 0.
 law go_skip:
   for +t: Nat
   for +n: Nat
@@ -743,10 +746,12 @@ def mod_wrap(r, e, k):
         Equal.cong(Nat, Nat & Nat, z => Nat.divmod.go(km, e, 0n, z), Nat.add(r, 0n), r, add_zero_r(r)))),
     go_cycles(k, r, e, 0n))
 
-# The law: the halves of W64.add are the three U32 adds; the carry of the
-# high sum is the bit of "low sum below al" (halves gives the sum plus
-# k x^2). The value of the sum is below x^2 (w64_bound), so it is the
-# remainder (mod_wrap).
+# The law: the halves of W64.add are the three U32 adds. cu, the bit of
+# "low sum below al", is the carry of the low add into the high half (its
+# weight is x); k counts the carries out of the two high adds (their
+# weight is x^2). halves gives: the value of the sum plus k x^2 is the sum
+# of the values. The value of the sum is below x^2 (w64_bound), so it is
+# the remainder (mod_wrap).
 def Laws.add_nat(x, hx, a, b):
   match a b:
     case W.W64{+ah, +al} W.W64{+bh, +bl}:

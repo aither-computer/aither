@@ -1,4 +1,5 @@
-# The law of W64.add against Nat (spike #66). Run: bend PROOF.bend
+# The law of W64.add against Nat (spike #66). Run from the repository root:
+# bend docs/spikes/w64/PROOF.bend (the root PROOF.bend does not import it).
 #
 # to_nat(x, w) is the meaning of a W64 for x = 2^32: hi * x + lo. It is a
 # statement only: at run time a Nat past 2^48 stops the program. The law
