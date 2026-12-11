@@ -151,7 +151,9 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - A string literal larger than about 5 KB passes the check but stops the native build (`the machine stack overflowed`). Divide it into parts (`Page.script.p1` ...). Always build after a change to `notebook/page.bend`.
 - An absolute import path is refused. A program that imports `./x.bend` must be in the directory of `x.bend`.
 - The checker does not compute `F32` arithmetic, even on literals: `{F32.add(1.0, 2.0) == 3.0}` fails. State laws about structure, and compare numbers in `check.bend`. A `main` that is a value shows `F32` work as it is; print from an `IO` main.
-- There is no negative number literal (`F32.neg(1.5)`). `is`, `Kind` and `exs` are keywords, not names. A `Nat` literal stops at `4294967295n`: write `Nat.mul(1796000n, 1000000n)`.
+- There is no negative number literal (`F32.neg(1.5)`) and no hex literal. `is`, `Kind` and `exs` are keywords, not names. A `Nat` literal stops at `4294967295n`: write `Nat.mul(1796000n, 1000000n)`.
+- Destructuring a computed value (`(a, x) = arr[i]`) counts as a match on it: pass it to a helper. `(x, +len) = r` on a variable is fine.
+- Speed in a hot loop: a match on a computed `Cmp` mispredicts; pick the operands with `Bool.pick` and compare once (5x in `docs/spikes/w64.md`). A two-field `Data` struct stays in registers in compiled C.
 - `IO.now()` counts milliseconds from the start of the program, not from 1970. `track` reads the time with `Process.run("date", ...)`.
 - A law about text with numbers: the checker does not compute `F32.show` or `F32.read`. Take "x comes back from its text" as a hypothesis: a type-level def that is a pair of equalities, one for each number (`track/LAWS.bend`, `Fits.run`). A function hypothesis `@x -> {...}` cannot be used two times; a pair of proofs can be taken apart once each.
 - A `do` block works with a monad of a module through its alias: `do T.Try<T.Tensor>:`. A bound value that the block uses two times needs `+x : A <- m`.
@@ -169,7 +171,7 @@ patterns, Chicago-like bitmap type, square windows with striped title bars.
 - `%e : P` with `e : {a == b}`: `P` is the goal with `_` in the place of `b`. The new goal has `a` there. To go from `a` to `b`, state the lemma as `{b == a}` or use `Equal.sym(T, a, b, e)`.
 - A law parameter that the proof uses two times needs `for +x`.
 - An equality hypothesis used two times can be `for +e`. A function hypothesis cannot.
-- A proof about `U32` must not make the checker compare a `U32` form with its `Word` form by evaluation: it expands `2^32` (`Nat.double` recurses on unary numbers) and overflows the stack. Rewrite with a definitional lemma first (`u32_to_nat_def` in `core/lemmas/PROOF.bend`). Use the general lemmas of `core/lemmas` before proving a new one.
+- A proof about `U32` must not make the checker compare a `U32` form with its `Word` form by evaluation: it expands `2^32` (`Nat.double` recurses on unary numbers) and overflows the stack. Rewrite with a definitional lemma first (`u32_to_nat_def` in `core/lemmas/PROOF.bend`). In general, a closed `pow2(32n)` must not meet a different term: take `x` with `hx : {x == pow2(32n)}` and rewrite once with `hx`. Use the general lemmas of `core/lemmas` before proving a new one.
 - A proof cannot split on a computed `Bool` such as `Char.is_eq(h, '%')`. Put the `Bool` in a parameter of a helper def (`Text.quote.put(mark, h, t)`), prove the lemma for each `mark`, then apply the lemma to the computed value.
 - When the code computes a class again (`Class.of(h)`), give the lemma a class `k` and `e : {k == Class.of(h)}`, then match on `k`: the match refines `e` (`frame/PROOF.bend`).
 - Write code for the proof: structural recursion with no accumulator (`Notebook.split`) is easy to prove.
