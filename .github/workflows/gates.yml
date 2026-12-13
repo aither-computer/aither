@@ -1,4 +1,4 @@
-# The gates of CLAUDE.md on each pull request and each push to main: the
+# The gates of AGENTS.md on each pull request and each push to main: the
 # laws (twice: bend2, then the proven kernel), the run-time checks with a
 # test PostgreSQL, and the native build of each program. Bend comes from the
 # nixpkgs that the computers repository pins, so CI builds with the Bend of

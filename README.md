@@ -98,3 +98,15 @@ bend check.bend    # each line must start with ok
 The checker of Bend does not compute `F32` arithmetic. Thus a law states a
 fact about structure (a shape, a count, or "the parallel result is the
 sequential result"), and `check.bend` compares the numbers at run time.
+
+## Coding agents
+
+Codex reads [`AGENTS.md`](AGENTS.md) for the project rules, Bend idioms and
+proof techniques. Claude Code and Gemini CLI read the same file through the
+`CLAUDE.md` and `GEMINI.md` symlinks. Edit `AGENTS.md` to update all three.
+If your tool doesn't load it automatically, ask it to read `AGENTS.md`
+before making changes.
+
+Shared skills live in [`.agents/skills/`](.agents/skills/). Claude Code
+uses the [changelog video skill](.agents/skills/changelog-video/SKILL.md)
+through a link in `.claude/skills/`.
