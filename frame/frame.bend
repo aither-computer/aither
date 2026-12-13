@@ -9,7 +9,7 @@
 #     g : Frame <- Frame.select(f, ["a", "b"])
 #     Frame.tensor(g)
 #
-# Frame.load reads a file in IO. The other functions are pure.
+# The file reader Frame.load lives in file.bend.
 
 import Base
 import ./csv.bend as C
@@ -432,39 +432,6 @@ def Frame.codes(f: Frame, +name: String) -> Try(Codes):
   do Try<Codes>:
     c : Column <- Frame.column(f, name)
     Frame.codes.of(c)
-
-# Files
-# -----
-
-# The result of an effect that can fail.
-def Res(-A: Type) -> Type:
-  Result<&1, &1, U32 & String, A>
-
-def Frame.load.text(+path: String, res: Res(String)) -> Try(Frame):
-  match res:
-    case Fail{e}:
-      Fail{NoFile{path}}
-    case Done{text}:
-      Frame.read(text)
-
-def Frame.load.read(+path: String, r: File & Res(String)) -> IO(Try(Frame)):
-  (file, res) = r
-  IO.bind(Unit, Try(Frame), File.close(file),
-    u => IO.pure(Try(Frame), Frame.load.text(path, res)))
-
-def Frame.load.open(+path: String, res: Res(File)) -> IO(Try(Frame)):
-  match res:
-    case Fail{e}:
-      IO.pure(Try(Frame), Fail{NoFile{path}})
-    case Done{file}:
-      IO.bind(File & Res(String), Try(Frame), File.read(file, 268435456),
-        r => Frame.load.read(path, r))
-
-# The frame of a CSV file. A path that is not absolute starts at the
-# directory where the program runs.
-def Frame.load(+path: String) -> IO(Try(Frame)):
-  IO.bind(Res(File), Try(Frame), File.open(path, "r"),
-    res => Frame.load.open(path, res))
 
 # Text
 # ----

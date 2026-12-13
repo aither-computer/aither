@@ -1,11 +1,15 @@
 # learn
 
 A softmax classifier, trained by gradient descent. The gradient of the
-loss is written by hand. The package imports Base, `tensor` and `frame`.
+loss is written by hand. The classifier imports Base and `tensor`.
+For CSV training data, use `Frame.load` from `frame/file.bend` and
+the adapters `Try.frame` and `Data.frame` from `frame/learn.bend`.
 
 ```python
 import Base
 import ./frame/frame.bend as F
+import ./frame/file.bend as Files
+import ./frame/learn.bend as Adapt
 import ./learn/learn.bend as L
 
 def last(xs: List<&2, F32>, x: F32) -> F32:
@@ -17,8 +21,8 @@ def last(xs: List<&2, F32>, x: F32) -> F32:
 
 def train(r: F.Try(F.Frame)) -> L.Try(String):
   do L.Try<String>:
-    +f : F.Frame <- L.Try.frame(F.Frame, r)
-    xs : List<&2, L.Example> <- L.Data.frame(f, "target")
+    +f : F.Frame <- Adapt.Try.frame(F.Frame, r)
+    xs : List<&2, L.Example> <- Adapt.Data.frame(f, "target")
     +s : L.Split = L.Split.of(xs, 30n, 7)
     +fit : L.Fit <- L.Model.fit(L.Config{3n, 500n, 0.1}, L.Split.train(s))
     acc : F32 <- L.Model.accuracy(L.Fit.model(fit), L.Split.test(s))
@@ -34,7 +38,7 @@ def text(r: L.Try(String)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    r : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
     IO.print(text(train(r)))
 ```
 
@@ -65,7 +69,7 @@ Run it from the root of the repository: it reads `examples/iris.csv`.
   comes from a linear congruential generator: the same seed gives the same
   order, so the same seed gives the same weights.
 - `Try(A)` is the result of an operation that can fail. It is a monad, as
-  in `tensor` and `frame`. `Try.tensor` and `Try.frame` change the results
+  in `tensor` and `frame`. `Try.tensor` and `Adapt.Try.frame` change the results
   of those packages into results of this package.
 
 ## The defs
@@ -73,7 +77,7 @@ Run it from the root of the repository: it reads `examples/iris.csv`.
 | Def | Result |
 | --- | --- |
 | `Data.of(x, y)` | The examples of a matrix of features and a list of classes. |
-| `Data.frame(f, target)` | The examples of a frame: the number columns, and the class numbers of the text column `target`. |
+| `Adapt.Data.frame(f, target)` | The examples of a frame: the number columns, and the class numbers of the text column `target`. |
 | `Shuffle.of(xs, seed)` | The examples in a random order. |
 | `Split.of(xs, n, seed)` | `n` test examples and the other training examples. `Split.train`, `Split.test`. |
 | `Model.fit(Config{classes, steps, rate}, xs)` | A `Fit`: the model (`Fit.model`) and the loss of each step (`Fit.losses`). |
@@ -93,10 +97,10 @@ differs from the first row, and a class that is not less than `classes`.
 ```bash
 bend learn/PROOF.bend    # the laws: must print ALL PROOFS CHECK
 bend learn/check.bend    # the values: each line must start with ok
+bend frame/check.bend    # includes training on the Iris CSV
 ```
 
-Run `check.bend` from the root of the repository: it trains on
-`examples/iris.csv`.
+Run the commands from the root of the repository.
 
 - `shuffle_count`: a shuffle keeps the count of examples.
 - `split_whole`: the test set, then the training set, are all the shuffled
@@ -111,8 +115,9 @@ Run `check.bend` from the root of the repository: it trains on
 - `softmax_count`, `onehot_count`, `predict_count`: the counts of the
   parts.
 
-`check.bend` compares the softmax, one step of gradient descent and its
-loss with values computed by hand, and trains on Iris: the loss of the
+`learn/check.bend` compares the softmax, one step of gradient descent and its
+loss with values computed by hand. `frame/check.bend` runs the Iris checks
+on the examples from `examples/iris.csv`. The loss of the
 last step is less than the loss of the first step, the accuracy on 30 test
 rows is above 0.9, and the same seed gives the same weights.
 

@@ -15,3 +15,4 @@ import ./pg/PROOF.bend as PgProof
 import ./http/PROOF.bend as HttpProof
 import ./serve/PROOF.bend as ServeProof
 import ./core/PROOF.bend as CoreProof
+import ./build/PROOF.bend as BuildProof

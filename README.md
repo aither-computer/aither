@@ -74,7 +74,8 @@ aither/
   examples/       notebooks and data
 ```
 
-A package folder holds:
+[Repository rules](docs/repository.md) list the package layers, the files a
+binary ships with and the policy for copied code. A package folder holds:
 
 | File | Contents |
 | --- | --- |
@@ -88,9 +89,10 @@ A package folder holds:
 
 ## Gates
 
-Run the two gates before each commit:
+Stage new files and run the gates before each commit:
 
 ```bash
+./check all        # check import layers and binary package lists
 bend PROOF.bend    # must print ALL PROOFS CHECK
 bend check.bend    # each line must start with ok
 ```

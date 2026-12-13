@@ -3,6 +3,7 @@
 
 import Base
 import ../../frame/frame.bend as F
+import ../../frame/learn.bend as Adapt
 import ../../learn/learn.bend as L
 import ../../tensor/tensor.bend as T
 
@@ -22,7 +23,7 @@ def Iris.examples(r: F.Try(F.Frame)) -> L.Try(List<&2, L.Example>):
     case Fail{e}:
       Fail{L.Table{F.Error.show(e)}}
     case Done{+f}:
-      L.Data.frame(f, "target")
+      Adapt.Data.frame(f, "target")
 
 # The same split as the check of learn: 30 test rows, seed 7.
 def Iris.split(r: L.Try(List<&2, L.Example>)) -> L.Try(L.Split):

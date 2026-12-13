@@ -22,6 +22,8 @@ When using Bend:
 `README.md` has the map of the packages and the file set of a package
 folder. `notebook/README.md` and `tensor/README.md` have the designs.
 
+- `docs/repository.md` is the package layer registry. Stage new files before
+  `./check all` (it reads `git ls-files`). Keep `PACKAGES` beside `main.bend`.
 - Root `PROOF.bend` imports the `PROOF.bend` of each package: one command
   checks all laws. Root `check.bend` runs the `check.bend` of each package.
   Add a line to each for a new package.

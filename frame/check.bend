@@ -8,6 +8,9 @@ import Base
 import ../core/numeric.bend as N
 import ./csv.bend as C
 import ./frame.bend as F
+import ./file.bend as Files
+import ./learn.bend as Adapt
+import ../learn/check.bend as Learn
 import ../tensor/tensor.bend as T
 
 type Check is Data:
@@ -173,10 +176,23 @@ def report(cs: List<&2, Check>, failed: U32) -> IO(U32):
       IO.bind(Unit, U32, IO.print(line(name, ok)),
         u => report(t, (failed + Bool.to_u32(Bool.not(ok)) : U32)))
 
+# The tests that train on the CSV live at the join of frame and learn.
+def check_iris(r: F.Try(F.Frame)) -> IO(U32):
+  match r:
+    case Fail{e}:
+      report(iris(Fail{e}), 0)
+    case Done{+f}:
+      do IO<U32>:
+        a : U32 <- report(iris(Done{f}), 0)
+        b : U32 <- Learn.report(Learn.iris_of(Adapt.Data.frame(f, "target")), 0)
+        return (a + b : U32)
+
 def run() -> IO(U32):
   do IO<U32>:
-    r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
-    report(List.append(&2, Check, checks(), iris(r)), 0)
+    a : U32 <- report(checks(), 0)
+    r : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
+    b : U32 <- check_iris(r)
+    return (a + b : U32)
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))

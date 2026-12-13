@@ -6,6 +6,7 @@
 
 import Base
 import ../../frame/frame.bend as F
+import ../../frame/file.bend as Files
 import ../../learn/learn.bend as L
 import ../run.bend as R
 import ../track.bend as K
@@ -43,6 +44,6 @@ def main() -> IO(Unit):
     +id : String = Maybe.default(&2, String, List.get(&2, String, all, 2n),
       Maybe.default(&2, String, List.last(&2, String, ids), ""))
     r : R.Try(R.Run) <- K.Track.load(dir, id)
-    f : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    f : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
     IO.print("run " ++ id)
     IO.print("classes " ++ classes(model(r), D.Iris.split(D.Iris.examples(f))))

@@ -2,13 +2,12 @@
 # repository: bend learn/check.bend
 #
 # The checker does not compute F32 arithmetic, so a proof cannot state a
-# probability or a loss. These checks compute the values. The last checks
-# train a classifier on examples/iris.csv.
+# probability or a loss. These checks compute the values. frame/check.bend
+# also calls iris_of on the training examples of examples/iris.csv.
 
 import Base
 import ../core/numeric.bend as N
 import ./learn.bend as L
-import ../frame/frame.bend as F
 import ../tensor/tensor.bend as T
 
 type Check is Data:
@@ -198,13 +197,6 @@ def iris_of(r: L.Try(List<&2, L.Example>)) -> List<&2, Check>:
     case Done{xs}:
       iris_with(xs)
 
-def iris(r: F.Try(F.Frame)) -> List<&2, Check>:
-  match r:
-    case Fail{e}:
-      [Check{"iris loads: " ++ F.Error.show(e), False{}}]
-    case Done{+f}:
-      iris_of(L.Data.frame(f, "target"))
-
 def line(name: String, ok: Bool) -> String:
   Bool.pick(String, ok, "ok    ", "FAIL  ") ++ name
 
@@ -218,9 +210,7 @@ def report(cs: List<&2, Check>, failed: U32) -> IO(U32):
         u => report(t, (failed + Bool.to_u32(Bool.not(ok)) : U32)))
 
 def run() -> IO(U32):
-  do IO<U32>:
-    r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
-    report(List.append(&2, Check, checks(), iris(r)), 0)
+  report(checks(), 0)
 
 def end(failed: U32) -> IO(Unit):
   IO.exit(U32.min(failed, 1))

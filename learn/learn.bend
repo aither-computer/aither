@@ -6,7 +6,7 @@
 # of each step.
 #
 #   do Try<F32>:
-#     xs : List<&2, Example> <- Data.frame(f, "target")
+#     xs : List<&2, Example> <- Data.of(features, classes)
 #     +s : Split = Split.of(xs, 30n, 7)
 #     fit : Fit <- Model.fit(Config{3n, 500n, 0.1}, Split.train(s))
 #     Model.accuracy(Fit.model(fit), Split.test(s))
@@ -14,7 +14,6 @@
 # The functions are pure. The gradient of the loss is written by hand.
 
 import Base
-import ../frame/frame.bend as F
 import ../tensor/tensor.bend as T
 
 # A list of numbers.
@@ -60,14 +59,6 @@ def Try.tensor(-A: Type, r: T.Try(A)) -> Try(A):
   match r:
     case Fail{e}:
       Fail{Shape{T.Error.show(e)}}
-    case Done{x}:
-      Done{x}
-
-# The result of a frame operation, as a result of this package.
-def Try.frame(-A: Type, r: F.Try(A)) -> Try(A):
-  match r:
-    case Fail{e}:
-      Fail{Table{F.Error.show(e)}}
     case Done{x}:
       Done{x}
 
@@ -127,14 +118,6 @@ def Data.of.go(r: T.Try(Mat()), +ys: List<&2, U32>) -> Try(List<&2, Example>):
 # The examples of a matrix of features, with one class for each row.
 def Data.of(x: T.Tensor, +y: List<&2, U32>) -> Try(List<&2, Example>):
   Data.of.go(T.Tensor.rows(x), y)
-
-# The examples of a frame: the features are the number columns, and the
-# class is the class number of the text column target.
-def Data.frame(+f: F.Frame, target: String) -> Try(List<&2, Example>):
-  do Try<List<&2, Example>>:
-    x : T.Tensor <- Try.frame(T.Tensor, F.Frame.tensor(F.Frame.nums(f)))
-    c : F.Codes <- Try.frame(F.Codes, F.Frame.codes(f, target))
-    Data.of(x, F.Codes.list(c))
 
 # The first problem of a row: a width that is not d, or a class that is
 # not less than k. Else the problem of the rows after it.

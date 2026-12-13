@@ -46,6 +46,9 @@ jobs:
           nix profile install "$NIXPKGS#bend2" "$NIXPKGS#postgresql"
           bend version
 
+      - name: Package imports and binary manifests
+        run: ./check all
+
       - name: Laws
         run: bend PROOF.bend
 
