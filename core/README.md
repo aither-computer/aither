@@ -31,7 +31,7 @@ Each law states a fact in its usual direction. To rewrite the other way with
 `%e : P`, use `Equal.sym`.
 
 The lemmas are written here, not copied from bend-mathlib: the packages of
-aither are self-contained (CLAUDE.md), and the proofs follow the patterns
+aither are self-contained ([`AGENTS.md`](../AGENTS.md)), and the proofs follow the patterns
 that `tensor`, `learn` and `pg` already use.
 
 ### Nat

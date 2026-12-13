@@ -8,7 +8,7 @@
 #   ... Lm.nat_add_comm(a, b) ...
 #
 # Each law states a fact in its usual direction. To rewrite the other way
-# with %e : P, use Equal.sym (CLAUDE.md, "Proofs").
+# with %e : P, use Equal.sym (AGENTS.md, "Proofs").
 
 import Base
 import ./lemmas.bend as L
