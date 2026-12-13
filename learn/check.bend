@@ -6,33 +6,13 @@
 # train a classifier on examples/iris.csv.
 
 import Base
+import ../core/numeric.bend as N
 import ./learn.bend as L
 import ../frame/frame.bend as F
 import ../tensor/tensor.bend as T
 
 type Check is Data:
   Check{name: String, ok: Bool}
-
-def near(a: F32, b: F32) -> Bool:
-  F32.is_lt(F32.abs((a - b : F32)), 0.0001)
-
-def Vec.near(xs: List<&2, F32>, ys: List<&2, F32>) -> Bool:
-  match xs ys:
-    case Nil{} Nil{}:
-      True{}
-    case x <> xt y <> yt:
-      Bool.and(near(x, y), Vec.near(xt, yt))
-    case _ _:
-      False{}
-
-def Vec.same(xs: List<&2, F32>, ys: List<&2, F32>) -> Bool:
-  match xs ys:
-    case Nil{} Nil{}:
-      True{}
-    case x <> xt y <> yt:
-      Bool.and(F32.is_eq(x, y), Vec.same(xt, yt))
-    case _ _:
-      False{}
 
 def U32s.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
   match a b:
@@ -155,16 +135,16 @@ def probs(r: L.Try(L.Fit), x: T.Tensor) -> List<&2, F32>:
 
 def checks() -> List<&2, Check>:
   [
-    Check{"softmax of [1, 2, 3]", Vec.near(L.Vec.softmax([1.0, 2.0, 3.0]), [0.09003057, 0.24472847, 0.66524096])},
-    Check{"softmax of large numbers does not overflow", Vec.near(L.Vec.softmax([1000.0, 1000.0]), [0.5, 0.5])},
+    Check{"softmax of [1, 2, 3]", N.same(N.one(), L.Vec.softmax([1.0, 2.0, 3.0]), [0.09003057, 0.24472847, 0.66524096])},
+    Check{"softmax of large numbers does not overflow", N.same(N.one(), L.Vec.softmax([1000.0, 1000.0]), [0.5, 0.5])},
     Check{"argmax gives the first largest", U32.is_eq(L.Vec.argmax([0.1, 0.7, 0.2, 0.7]), 1)},
-    Check{"one-hot", Vec.near(L.OneHot.of(3n, 2), [0.0, 0.0, 1.0])},
-    Check{"one step of gradient descent", Vec.near(weights(fit(L.Config{2n, 1n, 1.0}, two())), [0.25, F32.neg(0.25), F32.neg(0.25), 0.25])},
-    Check{"one step keeps the biases at 0 for balanced classes", Vec.near(biases(fit(L.Config{2n, 1n, 1.0}, two())), [0.0, 0.0])},
-    Check{"the first loss is log 2", Vec.near(losses(fit(L.Config{2n, 2n, 1.0}, two())), [0.6931472, 0.474077])},
-    Check{"Model.loss is the loss of the next step", near(loss_of(fit(L.Config{2n, 1n, 1.0}, two()), two()), 0.474077)},
+    Check{"one-hot", N.same(N.SameBits{}, L.OneHot.of(3n, 2), [0.0, 0.0, 1.0])},
+    Check{"one step of gradient descent", N.same(N.one(), weights(fit(L.Config{2n, 1n, 1.0}, two())), [0.25, F32.neg(0.25), F32.neg(0.25), 0.25])},
+    Check{"one step keeps the biases at 0 for balanced classes", N.same(N.one(), biases(fit(L.Config{2n, 1n, 1.0}, two())), [0.0, 0.0])},
+    Check{"the first loss is log 2", N.same(N.one(), losses(fit(L.Config{2n, 2n, 1.0}, two())), [0.6931472, 0.474077])},
+    Check{"Model.loss is the loss of the next step", N.matches(N.one(), loss_of(fit(L.Config{2n, 1n, 1.0}, two()), two()), 0.474077)},
     Check{"a fit predicts its two rows", predicts(fit(L.Config{2n, 20n, 1.0}, two()), T.Tensor{[2n, 2n], [1.0, 0.0, 0.0, 1.0]}, [0, 1])},
-    Check{"probabilities after one step", Vec.near(probs(fit(L.Config{2n, 1n, 1.0}, two()), T.Tensor{[2n, 2n], [1.0, 0.0, 0.0, 1.0]}), [0.62245935, 0.37754068, 0.37754068, 0.62245935])},
+    Check{"probabilities after one step", N.same(N.one(), probs(fit(L.Config{2n, 1n, 1.0}, two()), T.Tensor{[2n, 2n], [1.0, 0.0, 0.0, 1.0]}), [0.62245935, 0.37754068, 0.37754068, 0.62245935])},
     Check{"fit refuses no rows", fails(L.Fit, fit(L.Config{2n, 1n, 1.0}, Nil{}))},
     Check{"fit refuses a class that is not less than the count", fails(L.Fit, fit(L.Config{1n, 1n, 1.0}, two()))},
     Check{"fit refuses rows of different widths", fails(L.Fit, fit(L.Config{2n, 1n, 1.0}, [ex([1.0], 0), ex([1.0, 2.0], 1)]))},
@@ -203,8 +183,8 @@ def iris_fitted(+xs: List<&2, L.Example>, +s: L.Split, r: L.Try(L.Fit)) ->
         Check{"iris fit has one loss for each step", Nat.is_eq(List.length(&2, F32, ls), 500n)},
         Check{"iris loss at the last step is less than at the first: " ++ F32.show(first(ls)) ++ " to " ++ F32.show(last(ls, 0.0)), F32.is_lt(last(ls, 0.0), first(ls))},
         Check{"iris accuracy on the test rows is above 0.9: " ++ F32.show(acc), F32.is_gt(acc, 0.9)},
-        Check{"iris: the same seed gives the same weights", Vec.same(fit_weights(f), weights(iris_fit(L.Split.of(xs, 30n, 7))))},
-        Check{"iris: an other seed gives other weights", Bool.not(Vec.same(fit_weights(f), weights(iris_fit(L.Split.of(xs, 30n, 8)))))}
+        Check{"iris: the same seed gives the same weights", N.same(N.SameBits{}, fit_weights(f), weights(iris_fit(L.Split.of(xs, 30n, 7))))},
+        Check{"iris: an other seed gives other weights", Bool.not(N.same(N.SameBits{}, fit_weights(f), weights(iris_fit(L.Split.of(xs, 30n, 8)))))}
       ]
 
 def iris_with(+xs: List<&2, L.Example>) -> List<&2, Check>:

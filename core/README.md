@@ -9,6 +9,13 @@ bend core/PROOF.bend           # ALL PROOFS CHECK
 bend core/PROOF.bend --verdict # checked again by the kernel proved in Lean
 ```
 
+## Numeric checks
+
+[`numeric.bend`](numeric.bend) compares F32 values for run-time checks.
+See the [comparison rules](../docs/numeric-checks.md) for tolerances,
+special values and exact comparisons. Run `bend core/check.bend` to test
+the helpers.
+
 ## The lemma library
 
 `core/lemmas` holds the general facts about `Nat`, `U32` and lists that

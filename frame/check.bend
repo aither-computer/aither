@@ -5,15 +5,13 @@
 # directory where the program runs.
 
 import Base
+import ../core/numeric.bend as N
 import ./csv.bend as C
 import ./frame.bend as F
 import ../tensor/tensor.bend as T
 
 type Check is Data:
   Check{name: String, ok: Bool}
-
-def near(a: F32, b: F32) -> Bool:
-  F32.is_lt(F32.abs((a - b : F32)), 0.0001)
 
 def Row.eq(a: List<&2, String>, b: List<&2, String>) -> Bool:
   match a b:
@@ -43,15 +41,6 @@ def U32s.eq(a: List<&2, U32>, b: List<&2, U32>) -> Bool:
       True{}
     case x <> xt y <> yt:
       Bool.and(U32.is_eq(x, y), U32s.eq(xt, yt))
-    case _ _:
-      False{}
-
-def Nums.near(xs: List<&2, F32>, ys: List<&2, F32>) -> Bool:
-  match xs ys:
-    case Nil{} Nil{}:
-      True{}
-    case x <> xt y <> yt:
-      Bool.and(near(x, y), Nums.near(xt, yt))
     case _ _:
       False{}
 
@@ -86,7 +75,7 @@ def gives(r: F.Try(T.Tensor), shape: List<&2, Nat>, data: List<&2, F32>) ->
     case Fail{e}:
       False{}
     case Done{T.Tensor{s, d}}:
-      Bool.and(T.Shape.eq(s, shape), Nums.near(d, data))
+      Bool.and(T.Shape.eq(s, shape), N.same(N.SameBits{}, d, data))
 
 def shaped(r: F.Try(T.Tensor), +shape: List<&2, Nat>) -> Bool:
   match r:

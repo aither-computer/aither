@@ -5,30 +5,30 @@
 # them with the known answers.
 
 import Base
+import ../core/numeric.bend as N
 import ./tensor.bend as T
 
 type Check is Data:
   Check{name: String, ok: Bool}
 
-def near(a: F32, b: F32) -> Bool:
-  F32.is_lt(F32.abs((a - b : F32)), 0.0001)
+def compared(name: String, problem: Maybe<&2, String>) -> Check:
+  match problem:
+    case None{}:
+      Check{name, True{}}
+    case Some{why}:
+      Check{name ++ " (" ++ why ++ ")", False{}}
 
-def Vec.near(xs: List<&2, F32>, ys: List<&2, F32>) -> Bool:
-  match xs ys:
-    case Nil{} Nil{}:
-      True{}
-    case x <> xt y <> yt:
-      Bool.and(near(x, y), Vec.near(xt, yt))
-    case _ _:
-      False{}
+def number(name: String, rule: N.Rule, got: F32, want: F32) -> Check:
+  compared(name, N.first([got], [want], rule, 0n))
 
-# True when the result is a tensor with this shape and this data.
-def gives(r: T.Try(T.Tensor), shape: List<&2, Nat>, data: List<&2, F32>) -> Bool:
+def gives(name: String, rule: N.Rule, r: T.Try(T.Tensor),
+  shape: List<&2, Nat>, data: List<&2, F32>) -> Check:
   match r:
     case Fail{e}:
-      False{}
+      Check{name ++ " (" ++ T.Error.show(e) ++ ")", False{}}
     case Done{T.Tensor{s, d}}:
-      Bool.and(T.Shape.eq(s, shape), Vec.near(d, data))
+      compared(name, Bool.pick(Maybe<&2, String>, T.Shape.eq(s, shape),
+        N.first(d, data, rule, 0n), Some{"wrong shape"}))
 
 def fails(r: T.Try(T.Tensor)) -> Bool:
   match r:
@@ -37,12 +37,12 @@ def fails(r: T.Try(T.Tensor)) -> Bool:
     case Done{t}:
       False{}
 
-def is_num(r: T.Try(F32), x: F32) -> Bool:
+def dot(r: T.Try(F32)) -> Check:
   match r:
     case Fail{e}:
-      False{}
+      Check{"dot (" ++ T.Error.show(e) ++ ")", False{}}
     case Done{y}:
-      near(x, y)
+      number("dot", N.dot(6n), y, 91.0)
 
 def a() -> T.Try(T.Tensor):
   T.Tensor.matrix([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
@@ -136,41 +136,52 @@ def noise(n: Nat, +seed: U32) -> List<&2, F32>:
 
 # The product of two 48 by 48 matrices: the parallel rows and the rows in
 # sequence must give the same numbers.
-def par_is_seq() -> Bool:
+def par_is_seq() -> Check:
   +rows = T.Rows.of(48n, 48n, noise(2304n, 1))
   +cols = T.Rows.transpose(48n, T.Rows.of(48n, 48n, noise(2304n, 7)))
-  Vec.near(T.Rows.flat(T.Mat.par(T.Mat.depth(8n, 48n), rows, cols)),
-    T.Rows.flat(T.Mat.seq(rows, cols)))
+  compared("matmul in parallel is matmul in sequence",
+    N.first(T.Rows.flat(T.Mat.par(T.Mat.depth(8n, 48n), rows, cols)),
+      T.Rows.flat(T.Mat.seq(rows, cols)), N.SameBits{}, 0n))
 
 def maybe_is(m: Maybe<&2, F32>, x: F32) -> Bool:
   match m:
     case None{}:
       False{}
     case Some{y}:
-      near(x, y)
+      N.matches(N.SameBits{}, x, y)
+
+# A half spacing at 1 rounds away on each addition. Adding the small
+# terms first leaves one spacing. Check that both paths were exercised.
+def reordered() -> Bool:
+  +half = F32.div(1.0, 16777216.0)
+  +a = T.Vec.sum([1.0, half, half], 0.0)
+  +b = T.Vec.sum([half, half, 1.0], 0.0)
+  Bool.and(F32.is_ne(a, b), N.matches(N.sum(3n), a, b))
 
 def checks() -> List<&2, Check>:
   [
-    Check{"matrix has shape [2, 3]", gives(a(), [2n, 3n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])},
+    gives("matrix has shape [2, 3]", N.SameBits{}, a(), [2n, 3n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
     Check{"matrix refuses rows of different length", fails(T.Tensor.matrix([[1.0, 2.0], [3.0]]))},
     Check{"new refuses data of the wrong count", fails(T.Tensor.new([2n, 2n], [1.0, 2.0, 3.0]))},
     Check{"fill is valid", T.Tensor.valid(T.Tensor.zeros([3n, 4n, 5n]))},
-    Check{"matmul 2x3 by 3x2", gives(ab(), [2n, 2n], [58.0, 64.0, 139.0, 154.0])},
+    gives("matmul 2x3 by 3x2", N.dot(3n), ab(), [2n, 2n], [58.0, 64.0, 139.0, 154.0]),
+    Check{"a one percent error fails a matrix entry", Bool.not(N.matches(N.dot(3n), 58.58, 58.0))},
+    Check{"a reordered sum can differ in the last bit", reordered()},
     Check{"matmul refuses 2x3 by 2x3", fails(aa())},
-    Check{"matmul in parallel is matmul in sequence", par_is_seq()},
-    Check{"transpose", gives(at(), [3n, 2n], [1.0, 4.0, 2.0, 5.0, 3.0, 6.0])},
-    Check{"transpose two times", gives(att(), [2n, 3n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])},
-    Check{"add", gives(a_plus_a(), [2n, 3n], [2.0, 4.0, 6.0, 8.0, 10.0, 12.0])},
+    par_is_seq(),
+    gives("transpose", N.SameBits{}, at(), [3n, 2n], [1.0, 4.0, 2.0, 5.0, 3.0, 6.0]),
+    gives("transpose two times", N.SameBits{}, att(), [2n, 3n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
+    gives("add", N.one(), a_plus_a(), [2n, 3n], [2.0, 4.0, 6.0, 8.0, 10.0, 12.0]),
     Check{"add refuses shapes that differ", fails(a_plus_b())},
-    Check{"mul is by element", gives(a_times_a(), [2n, 3n], [1.0, 4.0, 9.0, 16.0, 25.0, 36.0])},
-    Check{"scale", gives(a_scale(), [2n, 3n], [0.5, 1.0, 1.5, 2.0, 2.5, 3.0])},
-    Check{"map", gives(a_square(), [2n, 3n], [1.0, 4.0, 9.0, 16.0, 25.0, 36.0])},
-    Check{"dot", is_num(a_dot_a(), 91.0)},
-    Check{"sum", near(a_sum(), 21.0)},
-    Check{"mean", near(a_mean(), 3.5)},
-    Check{"reshape to [3, 2]", gives(a_reshape([3n, 2n]), [3n, 2n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])},
+    gives("mul is by element", N.one(), a_times_a(), [2n, 3n], [1.0, 4.0, 9.0, 16.0, 25.0, 36.0]),
+    gives("scale", N.one(), a_scale(), [2n, 3n], [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]),
+    gives("map", N.one(), a_square(), [2n, 3n], [1.0, 4.0, 9.0, 16.0, 25.0, 36.0]),
+    dot(a_dot_a()),
+    number("sum", N.sum(6n), a_sum(), 21.0),
+    number("mean", N.sum(7n), a_mean(), 3.5),
+    gives("reshape to [3, 2]", N.SameBits{}, a_reshape([3n, 2n]), [3n, 2n], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
     Check{"reshape refuses an other count", fails(a_reshape([4n, 2n]))},
-    Check{"add_row", gives(a_add_row(), [2n, 3n], [11.0, 22.0, 33.0, 14.0, 25.0, 36.0])},
+    gives("add_row", N.one(), a_add_row(), [2n, 3n], [11.0, 22.0, 33.0, 14.0, 25.0, 36.0]),
     Check{"get [1, 2]", maybe_is(a_get([1n, 2n]), 6.0)},
     Check{"get refuses an index out of the shape", Maybe.is_none(&2, F32, a_get([2n, 0n]))}
   ]
