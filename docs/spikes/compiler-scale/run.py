@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import suppress
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -107,16 +108,14 @@ def measure(directory, command):
                 if time.monotonic() - start > 300:
                     status = "timeout"
                     break
-                try:
+                # Wait until the next RSS sample or the end of the build.
+                with suppress(subprocess.TimeoutExpired):
                     proc.wait(timeout=0.1)
-                except subprocess.TimeoutExpired:
-                    pass
         finally:
             if proc.poll() is None:
-                try:
+                # The group may finish between poll() and killpg().
+                with suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
                 proc.wait()
         seconds = time.monotonic() - start
         log.seek(0)
