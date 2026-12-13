@@ -1,7 +1,7 @@
 # tensor
 
 Arrays of `F32` with a shape, and the operations of linear algebra. All
-defs are pure. The package imports only Base.
+defs are pure. The tensor implementation imports only Base.
 
 ```python
 import Base
@@ -64,7 +64,9 @@ bend tensor/check.bend    # the values: each line must start with ok
 ```
 
 The checker does not compute `F32` arithmetic. Thus the laws are about
-structure, and `check.bend` compares the values at run time.
+structure. `check.bend` uses the [numeric checks](../docs/numeric-checks.md)
+of `core` to compare the values at run time. A matrix entry has the tolerance
+of one dot product. The parallel and sequential rows must agree bit for bit.
 
 - `par_is_seq`: the parallel matrix product is equal to the sequential
   product, for each depth of the division.

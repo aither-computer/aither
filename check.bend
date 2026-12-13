@@ -4,6 +4,7 @@
 # of them. Add a line for each new package.
 
 import Base
+import ./core/check.bend as CoreCheck
 import ./tensor/check.bend as TensorCheck
 import ./frame/check.bend as FrameCheck
 import ./learn/check.bend as LearnCheck
@@ -18,6 +19,8 @@ def end(failed: U32) -> IO(Unit):
 
 def main() -> IO(Unit):
   do IO<Unit>:
+    IO.print("core")
+    core : U32 <- CoreCheck.run()
     IO.print("tensor")
     tensor : U32 <- TensorCheck.run()
     IO.print("frame")
@@ -34,4 +37,4 @@ def main() -> IO(Unit):
     http : U32 <- HttpCheck.run()
     IO.print("serve")
     serve : U32 <- ServeCheck.run()
-    end((tensor + frame + learn + track + crypto + pg + http + serve : U32))
+    end((core + tensor + frame + learn + track + crypto + pg + http + serve : U32))
