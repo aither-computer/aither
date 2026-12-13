@@ -105,7 +105,8 @@ threshold based only on line count.
 ## Reproduce
 
 Run from the repository root with Python 3, Bend, clang, `ps` and
-`/usr/bin/time`. Build the proof kernel once using
+`/usr/bin/time`. Install Lean v4.34.0 for the first build of the proof
+kernel (see [the CI setup](../../.github/workflows/gates.yml)). Run
 `bend PROOF.bend --verdict` before timing. Keep the output files separate
 from the recorded results.
 

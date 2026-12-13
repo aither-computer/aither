@@ -87,6 +87,28 @@ def rss(group):
     return 1024 * sum(int(kb) for pgid, kb in samples if int(pgid) == group)
 
 
+def finish_group(proc):
+    """Reap time and wait for any surviving compiler processes to exit."""
+    # The wrapper can exit while clang is still running. Its process
+    # group lives until the last member leaves.
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(proc.pid, signal.SIGKILL)
+    proc.wait(timeout=5)
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            os.killpg(proc.pid, 0)
+        except ProcessLookupError:
+            return
+        except PermissionError:
+            # macOS can return EPERM while the last orphan is exiting.
+            # Require ESRCH before continuing, even in that case.
+            pass
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"compiler group {proc.pid} did not exit")
+        time.sleep(0.01)
+
+
 def measure(directory, command):
     """Give the compiler and its descendants one kill limit and deadline."""
     timing = ["-l"] if MAC else ["-v"]
@@ -112,11 +134,7 @@ def measure(directory, command):
                 with suppress(subprocess.TimeoutExpired):
                     proc.wait(timeout=0.1)
         finally:
-            if proc.poll() is None:
-                # The group may finish between poll() and killpg().
-                with suppress(ProcessLookupError):
-                    os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait()
+            finish_group(proc)
         seconds = time.monotonic() - start
         log.seek(0)
         output = log.read().decode(errors="replace")
