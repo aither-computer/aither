@@ -8,6 +8,8 @@
 
 import Base
 import ../../frame/frame.bend as F
+import ../../frame/file.bend as Files
+import ../../frame/learn.bend as Adapt
 import ../../learn/learn.bend as L
 import ../run.bend as R
 import ../track.bend as K
@@ -82,12 +84,12 @@ def go.frame(+dir: String, run: R.Run, r: F.Try(F.Frame)) -> IO(Unit):
       IO.print("error: " ++ F.Error.show(e))
     case Done{+f}:
       go(dir, R.Run.classes(run, names(F.Frame.codes(f, "target"))),
-        D.Iris.split(L.Data.frame(f, "target")))
+        D.Iris.split(Adapt.Data.frame(f, "target")))
 
 def main() -> IO(Unit):
   do IO<Unit>:
     args : List<String> <- IO.args()
     +dir : String = D.Args.at(args, 0n, "runs")
     run : R.Run <- K.Track.start("iris softmax")
-    f : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    f : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
     go.frame(dir, run, f)

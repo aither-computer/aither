@@ -10,6 +10,7 @@
 
 # %%
 import ../frame/frame.bend as Frame
+import ../frame/file.bend as Files
 import ../tensor/tensor.bend as Tensor
 
 def summary(r: Frame.Try(Frame.Frame)) -> String:
@@ -22,7 +23,7 @@ def summary(r: Frame.Try(Frame.Frame)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
+    r : Frame.Try(Frame.Frame) <- Files.Frame.load("iris.csv")
     IO.print(summary(r))
 
 # %% [markdown]
@@ -38,7 +39,7 @@ def first(r: Frame.Try(Frame.Frame)) -> Frame.Try(Frame.Frame):
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
+    r : Frame.Try(Frame.Frame) <- Files.Frame.load("iris.csv")
     IO.print(Frame.Try.show(first(r)))
 
 # %% [markdown]
@@ -64,7 +65,7 @@ def show(r: Frame.Try(Tensor.Tensor)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
+    r : Frame.Try(Frame.Frame) <- Files.Frame.load("iris.csv")
     IO.print(show(features(r)))
 
 # %% [markdown]
@@ -89,7 +90,7 @@ def describe(r: Frame.Try(Frame.Codes)) -> String:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    r : Frame.Try(Frame.Frame) <- Frame.Frame.load("iris.csv")
+    r : Frame.Try(Frame.Frame) <- Files.Frame.load("iris.csv")
     IO.print(describe(codes(r)))
 
 # %% [markdown]

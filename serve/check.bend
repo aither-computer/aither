@@ -6,6 +6,8 @@
 
 import Base
 import ../frame/frame.bend as F
+import ../frame/file.bend as Files
+import ../frame/learn.bend as Adapt
 import ../learn/learn.bend as L
 import ../tensor/tensor.bend as T
 import ./serve.bend as V
@@ -141,7 +143,7 @@ def iris(r: F.Try(F.Frame)) -> List<&2, Check>:
     case Fail{e}:
       [Check{"iris loads: " ++ F.Error.show(e), False{}}]
     case Done{+f}:
-      iris.examples(L.Data.frame(f, "target"))
+      iris.examples(Adapt.Data.frame(f, "target"))
 
 # The server over HTTP, in this program: one request to POST /predict.
 def ask.reply(r: C.Try(C.Reply)) -> List<&2, Check>:
@@ -174,7 +176,7 @@ def ask(r: F.Try(F.Frame), +port: U32) -> IO(List<&2, Check>):
     case Fail{e}:
       IO.pure(List<&2, Check>, [Check{"iris loads: " ++ F.Error.show(e), False{}}])
     case Done{+f}:
-      ask.examples(L.Data.frame(f, "target"), port)
+      ask.examples(Adapt.Data.frame(f, "target"), port)
 
 def port(r: Result<&1, &1, U32 & String, U32>) -> U32:
   match r:
@@ -196,8 +198,8 @@ def report(cs: List<&2, Check>, failed: U32) -> IO(U32):
 
 def run() -> IO(U32):
   do IO<U32>:
-    r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
-    r2 : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    r : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
+    r2 : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
     n : Result<&1, &1, U32 & String, U32> <- IO.random_u32()
     http : List<&2, Check> <- ask(r2, port(n))
     report(List.append(&2, Check, checks(), List.append(&2, Check, iris(r), http)), 0)

@@ -7,6 +7,8 @@
 
 import Base
 import ../frame/frame.bend as F
+import ../frame/file.bend as Files
+import ../frame/learn.bend as Adapt
 import ../learn/learn.bend as L
 import ../tensor/tensor.bend as T
 import ./run.bend as R
@@ -170,11 +172,11 @@ def iris(r: F.Try(F.Frame)) -> IO(List<&2, Check>):
     case Fail{e}:
       IO.pure(List<&2, Check>, [Check{"iris loads: " ++ F.Error.show(e), False{}}])
     case Done{+f}:
-      iris_examples(L.Data.frame(f, "target"))
+      iris_examples(Adapt.Data.frame(f, "target"))
 
 def run() -> IO(U32):
   do IO<U32>:
-    r : F.Try(F.Frame) <- F.Frame.load("examples/iris.csv")
+    r : F.Try(F.Frame) <- Files.Frame.load("examples/iris.csv")
     cs : List<&2, Check> <- iris(r)
     report(List.append(&2, Check, checks(), cs), 0)
 

@@ -11,6 +11,8 @@
 
 # %%
 import ../frame/frame.bend as F
+import ../frame/file.bend as Files
+import ../frame/learn.bend as Adapt
 import ../learn/learn.bend as L
 import ../track/run.bend as R
 import ../track/track.bend as K
@@ -18,7 +20,7 @@ import ../serve/server.bend as S
 import ../http/client.bend as C
 
 def data() -> IO(F.Try(F.Frame)):
-  F.Frame.load("iris.csv")
+  Files.Frame.load("iris.csv")
 
 def main() -> IO(Unit):
   do IO<Unit>:
@@ -38,7 +40,7 @@ def examples(r: F.Try(F.Frame)) -> L.Try(List<&2, L.Example>):
     case Fail{e}:
       Fail{L.Table{F.Error.show(e)}}
     case Done{+f}:
-      L.Data.frame(f, "target")
+      Adapt.Data.frame(f, "target")
 
 def split(r: F.Try(F.Frame)) -> L.Try(L.Split):
   L.Try.bind(List<&2, L.Example>, L.Split, examples(r), xs => Done{L.Split.of(xs, 30n, 7)})

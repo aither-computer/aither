@@ -1,7 +1,7 @@
 # frame
 
 Tables of data with named columns, read from CSV. A column holds numbers
-(`F32`) or text. The package imports Base and `tensor`.
+(`F32`) or text. The table operations import Base and `tensor`.
 
 ```python
 import Base
@@ -46,7 +46,9 @@ The notebook [`examples/frame.bend`](../examples/frame.bend) loads
 ## The model
 
 - `csv.bend` is the CSV parser and printer. `frame.bend` is the table. The
-  parser is pure. Only `Frame.load` uses `IO`.
+  parser and table operations are pure. Import `file.bend` for `Frame.load`
+  in `IO` and `learn.bend` for `Data.frame` and `Try.frame`, which convert
+  frame data for the [classifier](../learn/README.md).
 - The parser reads fields with no quotes, quoted fields with a doubled
   quote (`""`) inside, and lines that end in `\n` or `\r\n`. It never
   fails: a quote that does not close ends at the end of the text.
@@ -64,7 +66,7 @@ The notebook [`examples/frame.bend`](../examples/frame.bend) loads
 | --- | --- |
 | `Csv.decode(text)`, `Csv.encode(rows)` | Rows of text fields from CSV text, and back. |
 | `Frame.read(text)`, `Frame.of(rows)` | A frame from CSV text or from rows. |
-| `Frame.load(path)` | A frame from a CSV file, in `IO`. |
+| `Frame.load(path)` in `file.bend` | A frame from a CSV file, in `IO`. |
 | `Frame.count`, `width`, `names`, `columns`, `valid` | Facts about a frame. |
 | `Frame.column(f, name)` | One column, or a `Missing` error. |
 | `Frame.select(f, names)` | The columns with these names, in this order. |
