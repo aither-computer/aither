@@ -32,7 +32,8 @@ type Scan is Data:
   Scan{mode: Mode, rev: String, src: Source}
 
 def delimiter(+c: Char) -> Bool:
-  Bool.or(Char.is_space(c), String.contains("()<>:,=[]{ }", Char.show(c)))
+  # Pair, sum and reusable types can touch IO. Keep path characters intact.
+  Bool.or(Char.is_space(c), String.contains("()<>:,=[]{}&|+", Char.show(c)))
 
 def code(+c: Char, +rev: String, +src: Source) -> Scan:
   Bool.pick(Unit -> Scan, Char.is_eq(c, '#'),

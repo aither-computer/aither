@@ -54,6 +54,10 @@ echo 'import ./bad.bend as A' >> core/base.bend
 expect 'core/bad.bend -> core/base.bend (cycle)' 'core/base.bend -> core/bad.bend (cycle)'
 echo 'def file() -> IO(Unit): IO.print("test")' > core/bad.bend
 expect 'core/base.bend -> core/bad.bend (effect under PROOF.bend)'
+for type in 'Unit & IO(Unit)' 'Unit&IO(Unit)' 'Unit|IO(Unit)'; do
+  printf 'import Base\ndef hold(x: %s) -> %s: x\n' "$type" "$type" > core/bad.bend
+  expect 'core/base.bend -> core/bad.bend (effect under PROOF.bend)'
+done
 echo '  import "./test.c"' > core/bad.bend
 touch core/test.c
 git add core/test.c
