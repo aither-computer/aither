@@ -28,21 +28,14 @@ only Bend's Base and each other.
 
 ## Roadmap
 
-The roadmap is in the [issues](https://github.com/aither-computer/aither/issues)
-of this repository: a label `pkg:<name>` for each package, and a
-[milestone](https://github.com/aither-computer/aither/milestones) for each of
-the five phases:
+aither is moving to Rust, with Lean specifications for the pure cores
+([decision 00](docs/decisions/00-rust.md)). The Bend packages above stay
+until the Rust workspace runs the Iris example end to end (milestone R0).
 
-| Phase | Ends | Result |
-| --- | --- | --- |
-| P0 Foundations | 2026-12-31 | The Iris example, the open decisions, the risk measurements, the gates |
-| P1 Single node | 2027-02-28 | Tables, SQL, pipelines, records, serving and notebooks on one server |
-| P2 Cluster | 2027-05-31 | Consensus, copies of data, a scheduler, training jobs, users and permissions, a first backup |
-| P3 Lakehouse | 2027-08-31 | Broad SQL, streams, connectors, governance, single sign-on, interoperability, neural networks in Bend, serving of language models |
-| P4 Platform | 2027-11-30 | ML depth, native TLS, disaster recovery, migration tools, version 1.0 |
-
-The research behind the roadmap is in [`research/`](research): what
-Kubeflow and Databricks do, and what Bend can and cannot do today.
+[`ROADMAP.md`](ROADMAP.md) has the promises, the four phases (R0 Rust
+foundations, R1 Laptop, R2 Cluster, R3 Platform), the crates and the
+decisions. The [issues](https://github.com/aither-computer/aither/issues)
+carry the detail.
 
 ## Start
 
