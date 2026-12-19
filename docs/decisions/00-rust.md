@@ -27,8 +27,8 @@ whoever runs it owns it.
 - Floating-point results are checked at run time against a tolerance
   stated in the law, with a fixed reduction order. Integer, byte and
   structural facts are proved.
-- Verus may cover consensus code later, if aither writes its own.
-  Anneal stays on watch until it leaves alpha.
+- The tools around the proofs, and the ones not chosen, are in
+  [decision 01](01-verification.md).
 
 ## Why not Bend
 
