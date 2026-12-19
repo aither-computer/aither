@@ -2,7 +2,7 @@
 # laws (twice: bend2, then the proven kernel), the run-time checks with a
 # test PostgreSQL, and the native build of each program. Bend comes from the
 # nixpkgs that the computers repository pins, so CI builds with the Bend of
-# the machines.
+# the machines. The rust job runs the gates of the Cargo workspace (build-01).
 
 name: gates
 
@@ -28,6 +28,30 @@ jobs:
       - uses: cachix/install-nix-action@v32
       - name: actionlint (with shellcheck)
         run: nix run github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f#actionlint -- -color
+
+  rust:
+    name: "rust: fmt, clippy, tests, deny"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the channel and components of rust-toolchain.toml.
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ""
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Licenses, advisories and sources
+        uses: EmbarkStudios/cargo-deny-action@v2
 
   gates:
     name: laws, checks and builds
