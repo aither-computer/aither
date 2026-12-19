@@ -29,7 +29,7 @@ else.
   so `Mathlib.CategoryTheory` is already there for the laws of the
   pipeline algebra.
 - **The proofs are kernel-checked.** No SMT solver has to be trusted.
-- **It is Apache-2.0,** like aither.
+- **It is Apache-2.0,** the license of aither from [decision 02](02-license.md) on.
 
 ## Rules this sets for the pure crates
 
