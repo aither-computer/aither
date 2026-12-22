@@ -77,6 +77,10 @@ fn attach<'a, S, C>(store: &'a C, pipe: &'a Pipe<Op<S>>) -> Pipe<Op<Cached<'a, S
 /// whole: an unchanged pipeline needs one lookup, and after a change to one
 /// step the steps before it are still found. Rejected inputs and values too
 /// large or too deep for a record are computed again on every run.
+///
+/// This visits the whole pipeline before it runs, one stack frame for each
+/// level of nesting. A pipeline tens of thousands of levels deep can exhaust
+/// the stack here even where `pipe.run` would reject the input at once.
 pub fn run<S, C>(store: &C, pipe: &Pipe<Op<S>>, input: Value<Vec<u8>>) -> Option<Value<Vec<u8>>>
 where
     S: Code + Primitive<Vec<u8>>,

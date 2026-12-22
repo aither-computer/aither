@@ -48,7 +48,8 @@ fn take_pipe_12_bytes() {
     }
 }
 
-/// A whole entry whose three parts take up to 5 bytes together.
+/// A whole entry, with the right header, whose three parts take up to 5 bytes
+/// together.
 #[kani::proof]
 #[kani::unwind(3)]
 fn decode_7_bytes() {
