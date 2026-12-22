@@ -13,6 +13,8 @@ rustPlatform.buildRustPackage {
     fileset = lib.fileset.unions [
       ./Cargo.toml
       ./Cargo.lock
+      ./LICENSE
+      ./NOTICE
       ./crates
       ./examples/iris.csv
       ./examples/iris.py
@@ -31,6 +33,7 @@ rustPlatform.buildRustPackage {
   nativeCheckInputs = [ python3 ];
   postInstall = ''
     install -Dm644 -t "$out/share/aither/examples" examples/iris.csv examples/iris.py
+    install -Dm644 -t "$out/share/doc/aither" LICENSE NOTICE
     wrapProgram "$out/bin/aither" --prefix PATH : "$out/bin:${lib.makeBinPath [ python3 ]}"
   '';
   meta = {
