@@ -5,6 +5,7 @@ on:
     paths: &proved
       - crates/aither-pipe/**
       - crates/aither-plan/**
+      - crates/aither-wire/**
       - proofs/**
       - Cargo.toml
       - .github/workflows/lean.yml

@@ -11,6 +11,7 @@ proofs=$PWD
 checked=(
     aither-pipe:Laws
     aither-plan:PlanLaws
+    aither-wire:WireLaws
 )
 crates=("${checked[@]%%:*}")
 laws=("${checked[@]##*:}")

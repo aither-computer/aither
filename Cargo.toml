@@ -23,6 +23,8 @@ opt-level = 3
 # sets its own lints and gets Miri and Kani (decision 01).
 unsafe_code = "forbid"
 missing_docs = "warn"
+# Kani and cargo-fuzz set these when they build the workspace.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(fuzzing)"] }
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

@@ -1,0 +1,17 @@
+[package]
+name = "aither-wire"
+description = "Canonical binary records of pipelines and values for aither"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aither-pipe = { version = "0.1.0", path = "../aither-pipe" }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

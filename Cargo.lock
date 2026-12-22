@@ -181,6 +181,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aither-wire"
+version = "0.1.0"
+dependencies = [
+ "aither-pipe",
+ "proptest",
+]
+
+[[package]]
 name = "alloc-no-stdlib"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
