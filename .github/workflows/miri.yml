@@ -1,0 +1,46 @@
+name: miri
+
+on:
+  pull_request:
+    paths:
+      - .github/unsafe-crates
+      - .github/workflows/miri.yml
+  schedule:
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The nightly that proofs/check pins too.
+  RUSTUP_TOOLCHAIN: nightly-2026-11-25
+
+jobs:
+  unsafe:
+    name: Run the tests of unsafe crates under Miri
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that a crate allowing unsafe code would be selected
+        run: |
+          mkdir scratch
+          cp --parents Cargo.toml crates/*/Cargo.toml scratch
+          sed -i 's/^unsafe_code = "forbid"/unsafe_code = "deny"/' scratch/Cargo.toml
+          test -n "$(.github/unsafe-crates scratch)"
+      - name: Test the crates whose lints allow unsafe code
+        env:
+          # The tests read files and the clock. Miri is slow, so try fewer cases.
+          MIRIFLAGS: -Zmiri-disable-isolation
+          PROPTEST_CASES: "16"
+        run: |
+          crates=$(.github/unsafe-crates)
+          if [ -z "$crates" ]; then
+              echo "::notice::Miri checked nothing: every crate forbids unsafe code."
+              exit 0
+          fi
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+              --component miri,rust-src
+          mapfile -t crates <<< "$crates"
+          cargo miri test --locked "${crates[@]/#/--package=}"
