@@ -10,10 +10,27 @@ repository.workspace = true
 [dependencies]
 arrow = { version = "60.2", default-features = false }
 csv = "1.4"
+datafusion = { version = "56", optional = true, default-features = false, features = ["parquet", "sql", "nested_expressions", "string_expressions", "unicode_expressions", "regex_expressions", "datetime_expressions", "recursive_protection"] }
 thiserror = "2"
+url = { version = "2", optional = true }
+
+[features]
+# DataFrames and SQL over local files. DataFusion adds hundreds of crates and
+# minutes to a first build, so a program that only reads CSV leaves it out.
+sql = ["dep:datafusion", "dep:url"]
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "query"
+required-features = ["sql"]
+
+[[test]]
+name = "sql"
+required-features = ["sql"]
 
 [lints]
 workspace = true
