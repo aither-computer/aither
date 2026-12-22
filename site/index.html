@@ -119,6 +119,37 @@ println!("{}", fit.model.accuracy(&amp;rows.test)?);</code></pre>
         </div>
       </div>
     </section>
+    <section id="check">
+      <div class="wrap">
+        <span class="label">Repeat / Prove</span>
+        <h2>Check the result.</h2>
+        <div class="command">
+          <div>
+            <h3>Train a saved run again</h3>
+            <p>A run records its data, settings and program. <code>verify</code> trains it again, and the same build must give exactly the same weights.</p>
+          </div>
+          <pre><code>./target/debug/aither verify examples/iris.csv</code></pre>
+        </div>
+        <div class="command">
+          <div>
+            <h3>Use every core</h3>
+            <p>Train several models at the same time. We <a href="https://github.com/aither-computer/aither/blob/main/proofs/PlanLaws.lean">proved in Lean</a> that our scheduler gives the same answer for any number of workers, in any order. The threads it runs on are tested, not proved.</p>
+          </div>
+          <pre><code>cargo run --release -p aither-exec \
+  --example cross_validation</code></pre>
+        </div>
+        <div class="command">
+          <div>
+            <h3>Skip finished work</h3>
+            <p>Keep the results of your own functions on disk. The name stands for the code, so change it when the function changes.</p>
+          </div>
+          <pre><code>use aither_cache::Cache;
+
+let cache = Cache::open("cache", 1 &lt;&lt; 30)?;
+let average = cache.call("mean 1", mean, numbers);</code></pre>
+        </div>
+      </div>
+    </section>
   </main>
   <footer>
     <div class="wrap">
