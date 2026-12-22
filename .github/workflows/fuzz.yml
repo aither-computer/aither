@@ -1,0 +1,75 @@
+name: fuzz
+
+on:
+  pull_request:
+    paths: &decoders
+      - crates/aither-data/**
+      - crates/aither-learn/**
+      - crates/aither-notebook/**
+      - crates/aither-pipe/**
+      - crates/aither-serve/**
+      - crates/aither-track/**
+      - crates/aither-wire/**
+      - fuzz/**
+      - .github/workflows/fuzz.yml
+  push:
+    branches: [main]
+    paths: *decoders
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds for each target
+        default: "1200"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  # The nightly that proofs/check pins too.
+  RUSTUP_TOOLCHAIN: nightly-2026-11-25
+  SECONDS_EACH: ${{ inputs.seconds || (github.event_name == 'schedule' && '1200' || '60') }}
+
+jobs:
+  decoders:
+    name: Feed the decoders hostile input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - name: cargo-fuzz (pinned)
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          cargo install --locked cargo-fuzz --version 0.13.2
+      - name: Keep what earlier runs learned
+        uses: actions/cache@v6
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - run: cargo fuzz build
+      - name: Fuzz each target
+        run: |
+          failed=0
+          for target in $(cargo fuzz list); do
+              echo "::group::$target for $SECONDS_EACH seconds"
+              mkdir -p "fuzz/corpus/$target"
+              cargo fuzz run "$target" "fuzz/corpus/$target" "fuzz/seeds/$target" -- \
+                  -max_total_time="$SECONDS_EACH" -max_len=4096 -timeout=10 \
+                  -rss_limit_mb=2048 -malloc_limit_mb=256 -print_final_stats=1 ||
+                  { echo "::error::$target failed"; failed=1; }
+              echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Keep the inputs that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          if-no-files-found: ignore

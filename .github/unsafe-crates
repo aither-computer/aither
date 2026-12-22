@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Print each crate whose lints allow unsafe code, one name per line.
+
+`forbid` cannot be lifted inside a crate, so a crate that inherits it from the
+workspace has no unsafe code of its own and Miri has nothing to add there.
+Every other crate is printed. Needs Python 3.11.
+"""
+
+import sys
+import tomllib
+from pathlib import Path
+
+
+def level(lints):
+    lint = lints.get("rust", {}).get("unsafe_code")
+    return lint.get("level") if isinstance(lint, dict) else lint
+
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+workspace = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]
+manifests = sorted(root.glob("crates/*/Cargo.toml"))
+if not manifests or workspace["members"] != ["crates/*"]:
+    sys.exit("expected all workspace members in crates/")
+for manifest in manifests:
+    crate = tomllib.loads(manifest.read_text())
+    lints = crate.get("lints", {})
+    if lints.get("workspace"):
+        lints = workspace["lints"]
+    if level(lints) != "forbid":
+        print(crate["package"]["name"])

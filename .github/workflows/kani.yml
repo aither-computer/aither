@@ -1,0 +1,50 @@
+name: kani
+
+on:
+  pull_request:
+    paths: &wire
+      - crates/aither-pipe/**
+      - crates/aither-wire/**
+      - .github/workflows/kani.yml
+  push:
+    branches: [main]
+    paths: *wire
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kani-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wire:
+    name: Prove that aither-wire cannot panic on short inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - name: Kani (pinned)
+        run: |
+          cargo install --locked kani-verifier --version 0.68.0
+          cargo kani setup
+      # Runs the harnesses in src/proofs.rs, and one that Kani writes itself
+      # for each other function whose arguments it can make up. The excluded
+      # functions recurse, so those harnesses bound their input instead.
+      # Kani skips a function that takes a Pipe, a Value or a Store.
+      # A slice it makes up has at most 16 elements, although it reports "all
+      # possible inputs".
+      - name: Check every harness
+        run: |
+          set -o pipefail
+          cargo kani autoharness -p aither-wire -Z autoharness -Z unstable-options \
+              --bounded-arguments --jobs 2 --harness-timeout 60m \
+              --exclude-pattern '^aither_wire::(decode$|take_pipe$|take_value$|proofs::)' |
+              tee kani.log
+      - name: Require that the harnesses reach the values they are about
+        run: |
+          covers=$(grep -c 'kani::cover!' crates/aither-wire/src/proofs.rs)
+          test "$covers" -gt 0
+          test "$(grep -c '1 of 1 cover properties satisfied' kani.log)" -eq "$covers"
+          grep -q 'Complete - 4 successfully verified functions, 0 failures' kani.log

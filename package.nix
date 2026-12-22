@@ -20,6 +20,7 @@ rustPlatform.buildRustPackage {
       ./crates
       ./examples/iris.csv
       ./examples/iris.py
+      ./examples/cached.rs
       ./examples/iris.rs
     ];
   };

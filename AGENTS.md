@@ -59,6 +59,16 @@ and error cases for data boundaries. Check numerical results against an
 independent reference and state the tolerance (see `docs/numeric-checks.md`).
 Measure performance by alternating baselines and reporting medians.
 
+Fuzz a decoder that reads outside input: add a target to `fuzz/` and a
+small seed. `fuzz/` is a workspace of its own on nightly Rust. A crash it
+finds becomes a regression test of the crate. `aither-wire` also has Kani
+harnesses in `src/proofs.rs`; `.github/workflows/kani.yml` has the command.
+A crate that needs `unsafe` sets its own `unsafe_code` lint, and the nightly
+Miri job then picks it up.
+
+A cached step is a plain `fn` with an ID (`aither-cache`). Whoever changes
+the function, or anything it calls, changes the ID.
+
 ## Pure crates and Lean
 
 Read [decision 01](docs/decisions/01-verification.md). Pure crates such as
@@ -82,8 +92,9 @@ implementation; do not edit generated files in `proofs/.lake`, assume the
 result, or replace extraction with a mock. CI runs this separately on
 proof changes.
 
-To add a pure crate, add `crate:LawsFile` to the list in `proofs/check` and
-`crates/<crate>/**` to `lean.yml`. The check fails without the second.
+To add a pure crate, add `crate:LawsFile` to the list in `proofs/check`,
+`crates/<crate>/**` to `lean.yml` and its main theorems to `proofs/Audit.lean`.
+The check fails without them, and if a listed theorem is gone.
 
 ## Delivery
 

@@ -65,6 +65,49 @@ else.
   is weaker, because the link between model and code is tested, not
   proved. Use it only if the spike fails.
 
+## What the gates cover today
+
+Added with `build-04` and `pipe-02`. Each gate was seen to fail on a
+deliberate defect before it was added.
+
+- **Lean, `aither-wire`** ([`WireLaws.lean`](../../proofs/WireLaws.lean),
+  over the extracted Rust). Decoding inverts encoding, only canonical bytes
+  decode, and neither can panic, overflow or run forever on any input. For
+  encoding this assumes that `Code::id`, which the user writes, returns.
+  `encode` gives a result for parts nested at most 128 levels deep that take
+  at most 2³⁰ bytes, and `None` for all others. Equal cache keys give equal
+  values, and a cached run returns what a plain run returns.
+  The cache laws assume three things: a step's result depends only on its
+  declared ID and its input; the store returns only entries that a run
+  saved; and `Store::load` and `Store::save` return, without a panic. They do
+  not assume that a hash is free of collisions, because the whole key is
+  compared.
+- **Not proved:** the files, SHA-256 and serde of `aither-cache`; running out
+  of memory or stack; time; and a store that changes during a run. The proof
+  treats a store as fixed. Each lookup is proved for every honest store,
+  which is the reason to expect sharing to be safe, and a test with four
+  processes checks it. No tool sees that a function changed and its ID did not.
+- **Kani 0.68, `aither-wire`** (`kani.yml`, on each change to it). No panic,
+  overflow or out-of-bounds access in `take_value` and `take_pipe` on up to
+  12 bytes, a cache lookup on up to 8 bytes with a key of 2, and `decode` on
+  up to 7 bytes that start with the right header. For these the nesting limit
+  is lowered from 128 to 2.
+  Autoharness writes harnesses for four more functions: `take_bytes`,
+  `take_header`, `append` and `put_bytes`, on slices of at most 16 bytes. Kani
+  prints "all possible inputs" for such a slice, but a probe with an assertion
+  on the length shows the limit. It cannot make up a pipeline, a value or a
+  store, so it skips `encode` and `run`.
+- **cargo-fuzz** (`fuzz.yml`). Five decoders: cache entries, CSV, prediction
+  bodies, run directories and notebooks. Each gets 60 seconds on a pull
+  request that touches it and 20 minutes each night, on inputs of up to
+  4 KiB. This finds crashes; it does not show that there are none.
+- **Miri** (`miri.yml`, nightly). It **checks no crate at present**, because
+  every crate forbids `unsafe`. It picks crates by their lint setting, so the
+  first one that allows `unsafe` is tested without a change to the job.
+- **proptest.** Every crate has properties, and `gates.yml` fails if one has
+  none. That check searches the source text, so it cannot tell a good
+  property from an empty one, or see that one is no longer compiled.
+
 ## Tools not chosen
 
 - **Verus.** A strong tool with good users (AWS, Asterinas, Anvil), and

@@ -44,6 +44,12 @@ jobs:
           if [ -e "$limit" ]; then echo 0 | sudo tee "$limit"; fi
           cargo build --locked -p aither
           python3 crates/aither/tests/offline.py target/debug/aither
+      - name: Require a property test in every crate
+        run: |
+          for crate in crates/*; do
+              grep -rq --include='*.rs' '^ *proptest! {' "$crate" ||
+                  { echo "::error::$crate has no property test"; exit 1; }
+          done
       - uses: EmbarkStudios/cargo-deny-action@v2
 
   gates:

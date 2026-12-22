@@ -1,0 +1,62 @@
+# Fuzz targets for the decoders that read outside input. This is a workspace
+# of its own, because cargo-fuzz needs nightly Rust and links libFuzzer.
+#
+#     cargo +nightly-2026-11-25 fuzz run wire fuzz/corpus/wire fuzz/seeds/wire
+[package]
+name = "aither-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+aither-data = { path = "../crates/aither-data" }
+aither-learn = { path = "../crates/aither-learn" }
+aither-notebook = { path = "../crates/aither-notebook" }
+aither-pipe = { path = "../crates/aither-pipe" }
+aither-serve = { path = "../crates/aither-serve" }
+aither-track = { path = "../crates/aither-track" }
+aither-wire = { path = "../crates/aither-wire" }
+libfuzzer-sys = "0.4"
+serde_json = "1"
+tempfile = "3"
+
+[[bin]]
+name = "wire"
+path = "fuzz_targets/wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csv"
+path = "fuzz_targets/csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "predict"
+path = "fuzz_targets/predict.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "run"
+path = "fuzz_targets/run.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "notebook"
+path = "fuzz_targets/notebook.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

@@ -1,0 +1,33 @@
+[package]
+name = "aither-cache"
+description = "Call a pure Rust function once and keep its result on disk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aither-pipe = { version = "0.1.0", path = "../aither-pipe" }
+aither-wire = { version = "0.1.0", path = "../aither-wire" }
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+serde = "1"
+sha2 = "0.11"
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+aither-data = { version = "0.1.0", path = "../aither-data" }
+aither-learn = { version = "0.1.0", path = "../aither-learn" }
+arrow = { version = "60.2", default-features = false }
+proptest = { version = "1", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+
+[[example]]
+name = "cached"
+path = "../../examples/cached.rs"
+
+[lints]
+workspace = true
