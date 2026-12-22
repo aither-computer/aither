@@ -2,16 +2,14 @@ name: Lean
 
 on:
   pull_request:
-    paths:
+    paths: &proved
       - crates/aither-pipe/**
       - proofs/**
+      - Cargo.toml
       - .github/workflows/lean.yml
   push:
     branches: [main]
-    paths:
-      - crates/aither-pipe/**
-      - proofs/**
-      - .github/workflows/lean.yml
+    paths: *proved
   workflow_dispatch:
 
 permissions:
@@ -23,7 +21,7 @@ concurrency:
 
 jobs:
   laws:
-    name: Extract Rust and prove pipeline laws
+    name: Extract Rust and prove the laws
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

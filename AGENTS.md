@@ -64,10 +64,15 @@ randomness and scheduling outside the interpreter.
 
 Run `bash proofs/check` on x86-64 Linux with rustup, a C compiler, curl,
 tar, zstd, git and jq. The script pins Aeneas, Charon, Rust nightly, Lean
-and Mathlib together. It extracts the Rust interpreter, then checks
-`proofs/Laws.lean` against it. Change the laws with the implementation;
-do not edit generated files in `proofs/.lake`, assume the result, or
-replace extraction with a mock. CI runs this separately on proof changes.
+and Mathlib together. It extracts the pure crates into one Lean model,
+checks the laws of each crate against it, and fails if a law rests on
+`sorry` or on any axiom but Lean's own three. Change the laws with the
+implementation; do not edit generated files in `proofs/.lake`, assume the
+result, or replace extraction with a mock. CI runs this separately on
+proof changes.
+
+To add a pure crate, add `crate:LawsFile` to the list in `proofs/check` and
+`crates/<crate>/**` to `lean.yml`. The check fails without the second.
 
 ## Delivery
 
