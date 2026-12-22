@@ -36,6 +36,6 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Train, record and serve machine learning models locally";
     mainProgram = "aither";
-    license = lib.licenses.mit;
+    license = lib.licenses.asl20;
   };
 }
