@@ -26,13 +26,20 @@
 
 extern crate alloc;
 
+#[cfg(kani)]
+mod proofs;
+
 use alloc::vec::Vec;
 
 use aither_pipe::{Op, Pipe, Value};
 
 /// Values and pipelines nested more deeply than this have no encoding.
 /// The bound keeps recursion on hostile input within a small stack.
+#[cfg(not(kani))]
 pub const MAX_DEPTH: u32 = 128;
+/// Kani explores every shape of nesting, whose number doubles with each level.
+#[cfg(kani)]
+pub const MAX_DEPTH: u32 = 2;
 
 /// The size of the largest entry, 1 GiB.
 pub const MAX_BYTES: usize = 0x4000_0000;
