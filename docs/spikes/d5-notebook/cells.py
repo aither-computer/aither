@@ -27,6 +27,19 @@ def timed(route, step, work, *args):
     return result
 
 
+def edit(text, old, new):
+    # A step that changed nothing would time the wrong thing.
+    if old not in text:
+        raise ValueError(f"{old!r} is not in the source to edit")
+    return text.replace(old, new)
+
+
+def remove(source):
+    source.unlink()
+    if not any(source.parent.iterdir()):
+        source.parent.rmdir()
+
+
 def cargo(target, *args):
     command = ["cargo", "run", "--quiet", "--locked", "--target-dir", target]
     command += ["--manifest-path", HERE / "Cargo.toml", *args]
@@ -57,14 +70,13 @@ def rust_cells(target):
     for name in ["read", "train", "record"]:
         print(timed("cargo-cells", name, run, name))
     for i in range(5):
-        edited = dict(cells, train=cells["train"].replace("300, rate", f"{301 + i}, rate"))
+        edited = dict(cells, train=edit(cells["train"], "300, rate", f"{301 + i}, rate"))
         timed("cargo-cells", "edit train and run", run, "train", edited)
     for _ in range(5):
         timed("cargo-cells", "run again without an edit", run, "train", edited)
     wrong = dict(cells, train="let wrong: u32 = frame.batch().num_rows();\n")
     print(timed("cargo-cells", "compile error", run, "train", wrong))
-    main.unlink()
-    main.parent.rmdir()
+    remove(main)
 
 
 def example(target):
@@ -83,16 +95,15 @@ def example(target):
             source.write_text(original)
             print(timed(route, "first run, nothing compiled", run, *args))
             for i in range(5):
-                source.write_text(original.replace("steps: 300", f"steps: {301 + i}"))
+                source.write_text(edit(original, "steps: 300", f"steps: {301 + i}"))
                 timed(route, "edit and run", run, *args)
             for _ in range(5):
                 timed(route, "run again without an edit", run, *args)
         wrong = "    let wrong: u32 = frame.batch().num_rows();\n    let species"
-        source.write_text(original.replace("    let species", wrong))
+        source.write_text(edit(original, "    let species", wrong))
         print(timed("example", "compile error", run))
     finally:
-        source.unlink()
-        source.parent.rmdir()
+        remove(source)
 
 
 def python(aither):
@@ -129,9 +140,9 @@ def python(aither):
         print(json.dumps(reports[1]["stdout"]))
         timed("python-cells", "first cell", run, 1)
         for i in range(5):
-            edited = source.replace('"--seed", "7"', f'"--seed", "7", "--steps", "{301 + i}"')
+            edited = edit(source, '"--seed", "7"', f'"--seed", "7", "--steps", "{301 + i}"')
             timed("python-cells", "edit train and run", run, 3, edited)
-        wrong = source.replace("rows = csv.reader(data)", "rows = csv.raeder(data)")
+        wrong = edit(source, "rows = csv.reader(data)", "rows = csv.raeder(data)")
         print(timed("python-cells", "error", run, 1, wrong)[0]["stderr"])
     finally:
         server.terminate()

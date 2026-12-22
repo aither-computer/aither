@@ -31,6 +31,16 @@ pub fn batch() -> (Vec<f32>, Vec<u32>) {
     (x, (0..BATCH as u32).map(|i| i % 10).collect())
 }
 
+/// The device and the case, or the usage and exit status 2.
+pub fn arguments(usage: &str) -> (String, String) {
+    let mut args = std::env::args().skip(1);
+    if let (Some(device), Some(case), None) = (args.next(), args.next(), args.next()) {
+        return (device, case);
+    }
+    eprintln!("usage: {usage}");
+    std::process::exit(2);
+}
+
 /// Call `f` `warm` times, then time `samples` more calls. The first call is
 /// reported on its own because a GPU compiles and tunes its kernels there.
 pub fn time(case: &str, warm: usize, samples: usize, mut f: impl FnMut()) {

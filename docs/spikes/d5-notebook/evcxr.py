@@ -36,7 +36,8 @@ def run(client, code):
         try:
             reply = client.get_iopub_msg(timeout=1800 if seconds is None else 0.3)
         except queue.Empty:
-            return ok, seconds, ANSI.sub("", "".join(output))
+            # Without an idle message the cell did not finish.
+            return ok and seconds is not None, seconds, ANSI.sub("", "".join(output))
         if reply["parent_header"].get("msg_id") != message:
             continue
         kind, content = reply["msg_type"], reply["content"]
@@ -71,12 +72,15 @@ def main():
         manager = KernelManager(kernel_name="rust")
         manager.start_kernel()
         client = manager.client()
-        client.start_channels()
-        client.wait_for_ready(timeout=120)
-        print(f"kernel,ok,{time.perf_counter() - start:.3f}")
         try:
+            client.start_channels()
+            client.wait_for_ready(timeout=120)
+            print(f"kernel,ok,{time.perf_counter() - start:.3f}")
             for title, code in book:
                 ok, seconds, output = run(client, code)
+                if seconds is None:
+                    print(f"{title},error,timeout")
+                    break
                 print(f"{title},{'ok' if ok else 'error'},{seconds:.3f}")
                 if "--quiet" not in sys.argv:
                     print("    " + output.strip().replace("\n", "\n    "))

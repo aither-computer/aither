@@ -64,15 +64,15 @@ candle asks for 4, but the thread pool still has 8.
 | Lines of the Iris program, without blanks and comments | [57](d3-tensor-library/burn/src/bin/iris.rs) | [51](d3-tensor-library/candle/src/bin/iris.rs) |
 | The same with an own layer and own update rule | [55](d3-tensor-library/burn/src/bin/own_layer.rs) lines, 30/30 | [54](d3-tensor-library/candle/src/bin/own_layer.rs) lines, 30/30 |
 | How plain that Rust is | A struct of tensors and a `for` loop. Tensors carry their rank in the type. Errors panic | A struct of `Var`s and a `for` loop. Shapes are checked at run time. Every call returns a `Result` |
-| Same bits with 1, 4 and default threads, from fixed weights | Yes | Yes |
-| Same bits from a seed | Yes, `device.seed(42)` | **No.** The CPU refuses: "cannot seed the CPU rng with set_seed". You make the start weights yourself |
+| Same weights and biases, bit for bit, after 80 MLP steps from fixed weights with 1, 4 and default threads | Yes | Yes |
+| Same bits from a seed | Yes, `device.seed(42)`, **if the program uses its parameters in the same order.** burn draws a weight when it is first used, so only reading the biases earlier changed the start weights and the loss (1.939 to 1.953) | **No.** The CPU refuses: "cannot seed the CPU rng with set_seed". You make the start weights yourself |
 | GPU on this laptop | Runs, but some products are wrong | None. No wgpu or Vulkan in the release; 10 Vulkan pull requests are open |
 | Other GPUs (from the docs, not tried) | CUDA, ROCm, Metal, Vulkan, WebGPU | CUDA, Metal |
 | Clean build, 4 jobs, load 4 to 5, two runs | 524 s and 525 s | 359 s and 362 s |
 | The same with wgpu and Vulkan (one run, noisy, load 4 to 12) | **56 min**, 2.9 GB of build files | |
 | Crates in the spike, itself and aither's included | 194; 452 with wgpu and Vulkan | 161 |
 | safetensors | Writes it (feature `store`). Weights are `[inputs, outputs]` | Writes it. Weights are `[outputs, inputs]`, as in `aither-track` |
-| Arrow buffers | **Shares the memory** through `bytes::Bytes` (same pointer) | Copies. The public constructors take a slice or a `Vec` |
+| Arrow buffers | **Shares the memory** through `bytes::Bytes` (same pointer) | Cannot share it. `from_slice` copies. `from_vec` takes over the memory without a copy, if nothing else uses the Arrow buffer |
 | License of the crate | MIT or Apache-2.0 | MIT or Apache-2.0 |
 | Our `deny.toml` | **Fails.** `colored` (MPL-2.0) is in the default build. wgpu adds `buildid` (MPL-2.0) and `xxhash-rust` (BSL-1.0) | Passes |
 | Commits from 2026-09-22 to 2026-12-22 | 769 | 24 |
@@ -140,9 +140,9 @@ $T/gpu/release/gpu_check          # this GPU
 $T/gpu/release/gpu_check cpu      # a software adapter
 python3 $D/run.py $T/burn/release $T/candle/release $T/gpu/release > results.csv
 
-$T/burn/release/bench flex seeded    # run twice and compare the bits
+$T/burn/release/bench flex seeded    # run twice and compare the bits; also `mlp`, with RAYON_NUM_THREADS=1 and 4
 $T/candle/release/bench cpu seeded
-$T/burn/release/bench flex arrow     # is the memory shared?
+$T/burn/release/bench flex arrow     # is the memory shared, or taken over?
 $T/candle/release/bench cpu arrow
 
 # Licenses, for the features in use and not for every feature of burn.
@@ -168,7 +168,7 @@ The choice is the owner's.
 | --- | --- | --- |
 | **A. burn, CPU only for now** | Faster MLP training, seeds, shared Arrow memory, one API for more kinds of GPU later | An MPL-2.0 exception for `colored` in `deny.toml`. Longer builds. An upgrade with breaking changes a few times a year |
 | **B. burn with wgpu on** | The laptop GPU | The above, two more license exceptions, a build of up to an hour, and **wrong answers on this GPU** until the cause is fixed |
-| **C. candle** | The fastest product, the shortest build, no license change, the crate most used for language models | No GPU on this laptop. No seed on the CPU: aither makes the start weights. Arrow data is copied. Slow on small models without a thread setting |
+| **C. candle** | The fastest product, the shortest build, no license change, the crate most used for language models | No GPU on this laptop. No seed on the CPU: aither makes the start weights. A table that is still in use is copied. Slow on small models without a thread setting |
 | **D. Wait** | No new dependency. `aither-learn` already does softmax | `learn-02` (neural networks) cannot start |
 
 **Proposal, awaiting the owner: A.** It fits training in Rust best. Turn the GPU

@@ -1,4 +1,4 @@
-//! `bench <flex|wgpu|vulkan|aither> <matmul|mlp|iris|seeded|arrow>`
+//! See `USAGE`. `aither` times `aither-learn`, which has only the `iris` case.
 #[path = "../../../shared.rs"]
 mod shared;
 
@@ -10,6 +10,8 @@ use burn::nn::{Linear, LinearConfig, Relu};
 use burn::optim::{GradientsParams, SgdConfig};
 use burn::prelude::*;
 use shared::*;
+
+const USAGE: &str = "bench <flex|wgpu|vulkan> <matmul|mlp|iris|seeded|arrow>, or bench aither iris";
 
 #[derive(Module, Debug)]
 struct Mlp {
@@ -34,7 +36,10 @@ impl Mlp {
     fn values(&self) -> Vec<f32> {
         self.layers
             .iter()
-            .flat_map(|l| floats(l.weight.val()))
+            .flat_map(|l| {
+                let bias = l.bias.as_ref().expect("every layer has a bias");
+                [floats(l.weight.val()), floats(bias.val())].concat()
+            })
             .collect()
     }
 }
@@ -78,6 +83,7 @@ fn mlp(device: &Device, case: &str, model: Mlp) {
     note_bits(&format!("{case}-bits"), model.unwrap().values());
 }
 
+/// Times the training only. The `iris` program checks the 30 held-out rows.
 fn iris(device: &Device, reference: bool) {
     let device = &device.clone().autodiff();
     let frame = Frame::read_csv(&std::fs::read("examples/iris.csv").unwrap()).unwrap();
@@ -147,17 +153,19 @@ fn arrow(device: &Device) {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let device = match args[0].as_str() {
-        "flex" | "aither" => Device::flex(),
+    let (name, case) = arguments(USAGE);
+    let device = match name.as_str() {
+        "flex" => Device::flex(),
+        // Not a device of burn: only `iris` runs the code of aither.
+        "aither" if case == "iris" => Device::flex(),
         #[cfg(feature = "wgpu")]
         "wgpu" => Device::wgpu(Default::default()),
         #[cfg(feature = "vulkan")]
         "vulkan" => Device::vulkan(Default::default()),
-        name => panic!("this build has no device {name}"),
+        name => panic!("this build cannot run {case} on {name}; usage: {USAGE}"),
     };
     println!("note,device,{device:?}");
-    match args[1].as_str() {
+    match case.as_str() {
         "matmul" => matmul(&device),
         "mlp" => {
             let device = device.clone().autodiff();
@@ -178,7 +186,7 @@ fn main() {
             note_bits("seeded-start-bits", model.values());
             mlp(&device, "seeded", model);
         }
-        "iris" => iris(&device, args[0] == "aither"),
+        "iris" => iris(&device, name == "aither"),
         "arrow" => arrow(&device),
         case => panic!("unknown case {case}"),
     }

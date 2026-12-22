@@ -1,4 +1,4 @@
-//! `bench cpu <matmul|mlp|iris|seeded|arrow>`
+//! See `USAGE`.
 #[path = "../../../shared.rs"]
 mod shared;
 
@@ -8,6 +8,8 @@ use candle_core::{DType, Device, Storage, Tensor, Var};
 use candle_nn::loss::cross_entropy;
 use candle_nn::{Linear, Module, Optimizer, SGD, VarBuilder, VarMap, linear};
 use shared::*;
+
+const USAGE: &str = "bench cpu <matmul|mlp|iris|seeded|arrow>";
 
 struct Mlp {
     layers: Vec<Linear>,
@@ -23,7 +25,10 @@ impl Mlp {
     fn values(&self) -> Vec<f32> {
         self.layers
             .iter()
-            .flat_map(|l| floats(l.weight()))
+            .flat_map(|l| {
+                let bias = l.bias().expect("every layer has a bias");
+                [floats(l.weight()), floats(bias)].concat()
+            })
             .collect()
     }
 }
@@ -58,6 +63,7 @@ fn mlp(device: &Device, case: &str, model: Mlp, vars: Vec<Var>) {
     note_bits(&format!("{case}-bits"), model.values());
 }
 
+/// Times the training only. The `iris` program checks the 30 held-out rows.
 fn iris(device: &Device) {
     let frame = Frame::read_csv(&std::fs::read("examples/iris.csv").unwrap()).unwrap();
     let features = frame.numeric_tensor().unwrap();
@@ -92,24 +98,34 @@ fn arrow(device: &Device) {
     let frame = Frame::read_csv(&std::fs::read("examples/iris.csv").unwrap()).unwrap();
     let features = frame.numeric_tensor().unwrap();
     let start = features.data().as_ptr();
+    let same = |tensor: Tensor| {
+        let (storage, _) = tensor.storage_and_layout();
+        let Storage::Cpu(storage) = &*storage else {
+            unreachable!()
+        };
+        storage.as_slice::<f32>().unwrap().as_ptr().cast() == start
+    };
     // Public constructors take a slice or an owned Vec, never a shared buffer.
     let values = features.data().typed_data::<f32>();
-    let tensor = Tensor::from_slice(values, (150, 4), device).unwrap();
-    let (storage, _) = tensor.storage_and_layout();
-    let Storage::Cpu(storage) = &*storage else {
-        unreachable!()
-    };
-    let data = storage.as_slice::<f32>().unwrap().as_ptr().cast();
-    println!("note,arrow-same-pointer,{}", data == start);
+    let copy = Tensor::from_slice(values, (150, 4), device).unwrap();
+    println!("note,arrow-same-pointer,{}", same(copy));
+    // Arrow gives up the Vec behind a buffer that has no other user.
+    let buffer = features.data().clone();
+    drop(features);
+    let moved = buffer
+        .into_vec::<f32>()
+        .expect("the only user of the buffer");
+    let moved = Tensor::from_vec(moved, (150, 4), device).unwrap();
+    println!("note,arrow-moved-same-pointer,{}", same(moved));
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    assert_eq!(args[0], "cpu", "candle has no wgpu or Vulkan device");
+    let (name, case) = arguments(USAGE);
+    assert_eq!(name, "cpu", "candle has no wgpu or Vulkan device");
     let device = Device::Cpu;
     println!("note,device,{device:?}");
     println!("note,threads,{}", candle_core::utils::get_num_threads());
-    match args[1].as_str() {
+    match case.as_str() {
         "matmul" => matmul(&device),
         "mlp" => {
             let mut vars = Vec::new();
