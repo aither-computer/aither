@@ -63,3 +63,16 @@ fn reports_bad_queries_and_files() {
         assert!(output.stderr.starts_with(b"aither: "));
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_is_an_error_in_every_format() {
+    for format in ["table", "csv", "json"] {
+        let status = Command::new(env!("CARGO_BIN_EXE_aither"))
+            .args(["sql", "SELECT * FROM iris", IRIS, "--format", format])
+            .stdout(std::fs::File::create("/dev/full").unwrap())
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(1), "{format}");
+    }
+}

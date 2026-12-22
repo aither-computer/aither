@@ -89,6 +89,21 @@ fn a_join_needs_one_name_per_column() {
 }
 
 #[test]
+fn a_column_of_nulls_is_missing_in_every_row() {
+    let frame = Frame::read_csv(b"x\n1\n2\n").unwrap();
+    let none = lit(aither_data::datafusion::common::ScalarValue::Null).alias("none");
+    let query = frame
+        .dataframe()
+        .unwrap()
+        .select([ident("x"), none])
+        .unwrap();
+    let frame = run(Frame::collect(query)).unwrap();
+    assert_eq!(frame.missing("none").unwrap(), 2);
+    assert_eq!(frame.drop_missing(&["x"]).unwrap().batch().num_rows(), 2);
+    assert_eq!(frame.drop_missing(&["none"]).unwrap().batch().num_rows(), 0);
+}
+
+#[test]
 fn new_frames_normalise_text_and_round_numbers() {
     let text: ArrayRef = Arc::new(StringViewArray::from(vec!["b", "a", "b"]));
     let whole: ArrayRef = Arc::new(Int64Array::from(vec![1, 16_777_217, 3]));

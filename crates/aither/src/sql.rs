@@ -52,11 +52,12 @@ pub async fn run(args: Sql) -> Result<(), Error> {
         files.add(&name, &path).await?;
     }
     let plan = files.plan(&args.query).await?;
-    let out = io::BufWriter::new(io::stdout().lock());
+    let mut out = io::BufWriter::new(io::stdout().lock());
     match args.format {
         Format::Table => {
             let text = plan.to_string().await?;
-            writeln!({ out }, "{text}")?;
+            writeln!(out, "{text}")?;
+            out.flush()?;
         }
         Format::Csv => {
             let mut writer = CsvWriter::new(out);

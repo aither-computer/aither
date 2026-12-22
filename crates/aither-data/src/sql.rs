@@ -16,7 +16,8 @@ impl Frame {
     ///
     /// It runs on one partition, so the same query on the same frame returns
     /// the same rows in the same order, and `select` and `filter` keep the input
-    /// order. Training depends on that order. Name columns with `ident`: `col`
+    /// order. Training depends on that order. After a join or a group, sort if
+    /// the order matters. Name columns with `ident`: `col`
     /// changes capitals to lower case and splits names at dots.
     ///
     /// ```
