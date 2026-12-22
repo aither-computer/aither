@@ -1,0 +1,19 @@
+# One package for both cargo routes. cells.py writes the source files: a copy of
+# examples/iris.rs for the plain program, src/main.rs from the cells of notebook.rs.
+[package]
+name = "d5-notebook"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+aither-data = { version = "0.1.0", path = "../../../crates/aither-data" }
+aither-learn = { version = "0.1.0", path = "../../../crates/aither-learn" }
+aither-track = { version = "0.1.0", path = "../../../crates/aither-track" }
+
+# Optimise the dependencies once; the user's code stays quick to compile.
+[profile.dev.package."*"]
+opt-level = 3
