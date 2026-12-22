@@ -1,0 +1,83 @@
+# Intel UHD 620, Mesa 26.3.2
+ok    512x512 by 512x512: largest value 3.564e1, largest difference 0.000e0
+ok    128x784 by 784x256: largest value 3.738e1, largest difference 4.196e-5
+ok    120x4 by 4x3: largest value 1.858e0, largest difference 0.000e0
+WRONG 128x32 by 32x10: largest value 7.652e0, largest difference 4.707e0
+ok    128x32 by 32x128: largest value 9.023e0, largest difference 0.000e0
+WRONG 128x64 by 64x10: largest value 1.130e1, largest difference 7.175e0
+ok    128x64 by 64x128: largest value 1.017e1, largest difference 0.000e0
+ok    128x100 by 100x10: largest value 1.147e1, largest difference 0.000e0
+ok    128x100 by 100x128: largest value 1.323e1, largest difference 0.000e0
+ok    128x127 by 127x10: largest value 1.260e1, largest difference 0.000e0
+ok    128x127 by 127x128: largest value 1.490e1, largest difference 0.000e0
+WRONG 128x128 by 128x10: largest value 1.391e1, largest difference 8.435e0
+ok    128x128 by 128x128: largest value 1.503e1, largest difference 0.000e0
+ok    128x129 by 129x10: largest value 1.442e1, largest difference 0.000e0
+ok    128x129 by 129x128: largest value 1.461e1, largest difference 0.000e0
+WRONG 128x160 by 160x10: largest value 1.376e1, largest difference 8.802e0
+ok    128x160 by 160x128: largest value 1.567e1, largest difference 0.000e0
+WRONG 128x192 by 192x10: largest value 1.797e1, largest difference 1.087e1
+ok    128x192 by 192x128: largest value 1.803e1, largest difference 0.000e0
+WRONG 128x256 by 256x10: largest value 1.756e1, largest difference 1.184e1
+ok    128x256 by 256x128: largest value 1.993e1, largest difference 0.000e0
+WRONG 128x320 by 320x10: largest value 2.048e1, largest difference 1.437e1
+ok    128x320 by 320x128: largest value 2.348e1, largest difference 0.000e0
+WRONG 128x512 by 512x10: largest value 2.507e1, largest difference 1.918e1
+ok    128x512 by 512x128: largest value 2.771e1, largest difference 0.000e0
+WRONG 128x128 by 128x16: largest value 1.324e1, largest difference 9.171e0
+WRONG 128x128 by 128x32: largest value 1.260e1, largest difference 9.561e0
+WRONG 1x128 by 128x10: largest value 7.756e0, largest difference 5.068e0
+WRONG 10x128 by 128x128: largest value 1.171e1, largest difference 8.929e0
+WRONG 256x128 by 128x10: largest value 1.770e1, largest difference 1.039e1
+ok    256x128 by 128x256: largest value 1.629e1, largest difference 0.000e0
+ok    layer 1, relu false, read back false: largest value 1.485e0, largest difference 1.252e-6
+ok    layer 2, relu false, read back false: largest value 7.138e-1, largest difference 5.066e-7
+WRONG layer 3, relu false, read back false: largest value 4.309e-1, largest difference 2.845e-1
+ok    layer 1, relu true, read back false: largest value 1.298e0, largest difference 1.192e-6
+ok    layer 2, relu true, read back false: largest value 5.877e-1, largest difference 3.278e-7
+WRONG layer 3, relu true, read back false: largest value 1.827e-1, largest difference 1.306e-1
+ok    layer 1, relu true, read back true: largest value 1.298e0, largest difference 1.192e-6
+ok    layer 2, relu true, read back true: largest value 5.877e-1, largest difference 3.278e-7
+WRONG layer 3, relu true, read back true: largest value 1.827e-1, largest difference 1.306e-1
+
+# llvmpipe, Mesa 26.3.2
+ok    512x512 by 512x512: largest value 3.564e1, largest difference 0.000e0
+ok    128x784 by 784x256: largest value 3.738e1, largest difference 4.196e-5
+ok    120x4 by 4x3: largest value 1.858e0, largest difference 0.000e0
+ok    128x32 by 32x10: largest value 7.652e0, largest difference 0.000e0
+ok    128x32 by 32x128: largest value 9.023e0, largest difference 0.000e0
+ok    128x64 by 64x10: largest value 1.130e1, largest difference 0.000e0
+ok    128x64 by 64x128: largest value 1.017e1, largest difference 0.000e0
+ok    128x100 by 100x10: largest value 1.147e1, largest difference 0.000e0
+ok    128x100 by 100x128: largest value 1.323e1, largest difference 0.000e0
+ok    128x127 by 127x10: largest value 1.260e1, largest difference 0.000e0
+ok    128x127 by 127x128: largest value 1.490e1, largest difference 0.000e0
+ok    128x128 by 128x10: largest value 1.391e1, largest difference 0.000e0
+ok    128x128 by 128x128: largest value 1.503e1, largest difference 0.000e0
+ok    128x129 by 129x10: largest value 1.442e1, largest difference 0.000e0
+ok    128x129 by 129x128: largest value 1.461e1, largest difference 0.000e0
+ok    128x160 by 160x10: largest value 1.376e1, largest difference 0.000e0
+ok    128x160 by 160x128: largest value 1.567e1, largest difference 0.000e0
+ok    128x192 by 192x10: largest value 1.797e1, largest difference 0.000e0
+ok    128x192 by 192x128: largest value 1.803e1, largest difference 0.000e0
+ok    128x256 by 256x10: largest value 1.756e1, largest difference 0.000e0
+ok    128x256 by 256x128: largest value 1.993e1, largest difference 0.000e0
+ok    128x320 by 320x10: largest value 2.048e1, largest difference 0.000e0
+ok    128x320 by 320x128: largest value 2.348e1, largest difference 0.000e0
+ok    128x512 by 512x10: largest value 2.507e1, largest difference 0.000e0
+ok    128x512 by 512x128: largest value 2.771e1, largest difference 0.000e0
+ok    128x128 by 128x16: largest value 1.324e1, largest difference 0.000e0
+ok    128x128 by 128x32: largest value 1.260e1, largest difference 0.000e0
+ok    1x128 by 128x10: largest value 7.756e0, largest difference 0.000e0
+ok    10x128 by 128x128: largest value 1.171e1, largest difference 0.000e0
+ok    256x128 by 128x10: largest value 1.770e1, largest difference 0.000e0
+ok    256x128 by 128x256: largest value 1.629e1, largest difference 0.000e0
+ok    layer 1, relu false, read back false: largest value 1.485e0, largest difference 1.252e-6
+ok    layer 2, relu false, read back false: largest value 7.138e-1, largest difference 5.066e-7
+ok    layer 3, relu false, read back false: largest value 4.309e-1, largest difference 2.347e-7
+ok    layer 1, relu true, read back false: largest value 1.298e0, largest difference 1.192e-6
+ok    layer 2, relu true, read back false: largest value 5.877e-1, largest difference 3.278e-7
+ok    layer 3, relu true, read back false: largest value 1.827e-1, largest difference 1.001e-7
+ok    layer 1, relu true, read back true: largest value 1.298e0, largest difference 1.192e-6
+ok    layer 2, relu true, read back true: largest value 5.877e-1, largest difference 3.278e-7
+ok    layer 3, relu true, read back true: largest value 1.827e-1, largest difference 1.001e-7

@@ -1,0 +1,6 @@
+library,features,run,wall_s,user_s,load_before,load_after,target_mb
+candle,default,1,362.421,1365.953,4.78,4.38,504
+burn,"flex,store",1,525.427,1999.547,4.38,4.05,682
+candle,default,2,359.075,1361.302,4.05,5.18,504
+burn,"flex,store",2,524.205,1995.505,5.18,4.47,682
+burn,"flex,store,wgpu,vulkan",1,3338.026,10867.277,4.07,5.36,2871

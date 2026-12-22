@@ -1,0 +1,14 @@
+[package]
+name = "d3-candle"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+aither-data = { version = "0.1.0", path = "../../../../crates/aither-data" }
+aither-learn = { version = "0.1.0", path = "../../../../crates/aither-learn" }
+candle-core = "=0.11.1"
+candle-nn = "=0.11.1"

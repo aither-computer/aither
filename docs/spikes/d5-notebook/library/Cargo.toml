@@ -1,0 +1,14 @@
+# evcxr as a library inside another program, as `aither notebook` would use it.
+# Cargo.lock starts from the lock file that evcxr 0.23.0 ships. A lock file
+# from a fresh `cargo generate-lockfile` did not compile on 2026-12-22.
+[package]
+name = "d5-library"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+evcxr = "=0.23.0"

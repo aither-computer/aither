@@ -1,0 +1,131 @@
+route,step,status,seconds,load_at_start_of_route
+python-cells,run all first time,ok,0.149,1.45
+python-cells,first cell,ok,0.082,1.45
+python-cells,edit train and run,ok,0.074,1.45
+python-cells,edit train and run,ok,0.078,1.45
+python-cells,edit train and run,ok,0.077,1.45
+python-cells,edit train and run,ok,0.078,1.45
+python-cells,edit train and run,ok,0.076,1.45
+python-cells,error,error,0.066,1.45
+evcxr; no cache,kernel,ok,4.136,1.49
+evcxr; no cache,deps,ok,148.608,1.49
+evcxr; no cache,read,ok,5.554,1.49
+evcxr; no cache,train,ok,0.801,1.49
+evcxr; no cache,edit train,ok,0.643,1.49
+evcxr; no cache,edit train,ok,0.644,1.49
+evcxr; no cache,edit train,ok,0.634,1.49
+evcxr; no cache,edit train,ok,0.647,1.49
+evcxr; no cache,edit train,ok,0.663,1.49
+evcxr; no cache,record,ok,0.805,1.49
+evcxr; no cache,trivial,ok,0.684,1.49
+evcxr; no cache,compile error,error,0.437,1.49
+evcxr; no cache,state after a compile error,error,0.669,1.49
+evcxr; no cache,keep a value that borrows,error,0.436,1.49
+evcxr; no cache,keep the feature tensor,error,11.828,1.49
+evcxr; no cache,error from ?,ok,0.559,1.49
+evcxr; no cache,panic,ok,0.800,1.49
+evcxr; no cache,state after a panic,ok,0.667,1.49
+evcxr; no cache,write outside the notebook,ok,0.537,1.49
+evcxr; no cache,exit,error,0.695,1.49
+evcxr; no cache,state after exit,error,0.536,1.49
+evcxr; filling its cache,kernel,ok,4.160,4.13
+evcxr; filling its cache,deps,ok,152.234,4.13
+evcxr; filling its cache,read,error,5.236,4.13
+evcxr; filling its cache,train,error,0.419,4.13
+evcxr; filling its cache,edit train,error,0.249,4.13
+evcxr; filling its cache,edit train,error,0.240,4.13
+evcxr; filling its cache,edit train,error,0.248,4.13
+evcxr; filling its cache,edit train,error,0.276,4.13
+evcxr; filling its cache,edit train,error,0.264,4.13
+evcxr; filling its cache,record,error,0.282,4.13
+evcxr; filling its cache,trivial,error,0.209,4.13
+evcxr; filling its cache,compile error,error,0.279,4.13
+evcxr; filling its cache,state after a compile error,error,0.207,4.13
+evcxr; filling its cache,keep a value that borrows,error,0.215,4.13
+evcxr; filling its cache,keep the feature tensor,error,0.258,4.13
+evcxr; filling its cache,error from ?,error,0.195,4.13
+evcxr; filling its cache,panic,error,0.268,4.13
+evcxr; filling its cache,state after a panic,error,0.209,4.13
+evcxr; filling its cache,write outside the notebook,error,0.238,4.13
+evcxr; filling its cache,exit,error,0.189,4.13
+evcxr; filling its cache,state after exit,error,0.222,4.13
+evcxr; with its cache,kernel,ok,4.025,3.88
+evcxr; with its cache,deps,ok,5.020,3.88
+evcxr; with its cache,read,error,5.059,3.88
+evcxr; with its cache,train,error,0.411,3.88
+evcxr; with its cache,edit train,error,0.229,3.88
+evcxr; with its cache,edit train,error,0.345,3.88
+evcxr; with its cache,edit train,error,0.259,3.88
+evcxr; with its cache,edit train,error,0.270,3.88
+evcxr; with its cache,edit train,error,0.238,3.88
+evcxr; with its cache,record,error,0.242,3.88
+evcxr; with its cache,trivial,error,0.174,3.88
+evcxr; with its cache,compile error,error,0.275,3.88
+evcxr; with its cache,state after a compile error,error,0.172,3.88
+evcxr; with its cache,keep a value that borrows,error,0.236,3.88
+evcxr; with its cache,keep the feature tensor,error,0.237,3.88
+evcxr; with its cache,error from ?,error,0.209,3.88
+evcxr; with its cache,panic,error,0.279,3.88
+evcxr; with its cache,state after a panic,error,0.148,3.88
+evcxr; with its cache,write outside the notebook,error,0.162,3.88
+evcxr; with its cache,exit,error,0.149,3.88
+evcxr; with its cache,state after exit,error,0.152,3.88
+cargo-cells,first cell nothing compiled,ok,357.513,1.33
+cargo-cells,read,ok,2.424,1.33
+cargo-cells,train,ok,2.436,1.33
+cargo-cells,record,ok,2.659,1.33
+cargo-cells,edit train and run,ok,2.409,1.33
+cargo-cells,edit train and run,ok,2.400,1.33
+cargo-cells,edit train and run,ok,2.405,1.33
+cargo-cells,edit train and run,ok,2.421,1.33
+cargo-cells,edit train and run,ok,2.392,1.33
+cargo-cells,run again without an edit,ok,2.405,1.33
+cargo-cells,run again without an edit,ok,2.545,1.33
+cargo-cells,run again without an edit,ok,2.543,1.33
+cargo-cells,run again without an edit,ok,2.408,1.33
+cargo-cells,run again without an edit,ok,2.359,1.33
+cargo-cells,compile error,error,0.281,1.33
+example,first run nothing compiled,ok,357.365,3.91
+example,edit and run,ok,2.696,3.91
+example,edit and run,ok,2.632,3.91
+example,edit and run,ok,2.693,3.91
+example,edit and run,ok,2.651,3.91
+example,edit and run,ok,2.631,3.91
+example,run again without an edit,ok,0.121,3.91
+example,run again without an edit,ok,0.111,3.91
+example,run again without an edit,ok,0.115,3.91
+example,run again without an edit,ok,0.113,3.91
+example,run again without an edit,ok,0.117,3.91
+example--release,first run nothing compiled,ok,221.759,3.91
+example--release,edit and run,ok,1.508,3.91
+example--release,edit and run,ok,1.520,3.91
+example--release,edit and run,ok,1.506,3.91
+example--release,edit and run,ok,1.526,3.91
+example--release,edit and run,ok,1.509,3.91
+example--release,run again without an edit,ok,0.148,3.91
+example--release,run again without an edit,ok,0.157,3.91
+example--release,run again without an edit,ok,0.172,3.91
+example--release,run again without an edit,ok,0.119,3.91
+example--release,run again without an edit,ok,0.111,3.91
+example,compile error,error,0.169,3.91
+evcxr as a library,deps,ok,149.890,1.42
+evcxr as a library,read,ok,5.915,1.42
+evcxr as a library,train,ok,1.033,1.42
+evcxr as a library,edit train,ok,0.611,1.42
+evcxr as a library,edit train,ok,0.611,1.42
+evcxr as a library,edit train,ok,0.619,1.42
+evcxr as a library,edit train,ok,0.592,1.42
+evcxr as a library,edit train,ok,0.585,1.42
+evcxr as a library,record,ok,0.800,1.42
+evcxr as a library,trivial,ok,0.627,1.42
+evcxr as a library,compile error,error,0.374,1.42
+evcxr as a library,state after a compile error,error,0.607,1.42
+evcxr as a library,keep a value that borrows,error,0.361,1.42
+evcxr as a library,keep the feature tensor,error,12.140,1.42
+evcxr as a library,error from ?,ok,0.562,1.42
+evcxr as a library,panic,ok,0.765,1.42
+evcxr as a library,state after a panic,ok,0.632,1.42
+evcxr as a library,write outside the notebook,ok,0.450,1.42
+evcxr as a library,exit,error,0.608,1.42
+evcxr as a library,state after exit,error,0.449,1.42
+README command,cargo run --release -p aither --example iris; nothing compiled,ok,2605.427,1.78 to 16.26
