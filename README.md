@@ -184,6 +184,14 @@ Services listen on loopback. Notebook and console generate an access token
 unless given `--token`. Only use `--open` behind an authenticated private
 proxy. The notebook still checks the browser origin and CSRF token.
 
+## Offline
+
+aither needs no network after it is built, and it sends nothing. A
+[check](crates/aither/tests/offline.py) in CI runs every command and service
+and fails if a packet tries to leave or a page loads from another host. It
+watches each service for a few seconds, so it cannot rule out a later
+attempt. Code in your notebooks can still use the network.
+
 ## Development
 
 See [the workspace guide](AGENTS.md), [pipeline proofs](proofs/Laws.lean),
