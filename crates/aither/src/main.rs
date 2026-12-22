@@ -10,6 +10,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use aither_serve::Options;
 use aither_track::{Outcome, Recipe, Registry, Run, Stage};
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use tokio::net::TcpListener;
@@ -36,13 +37,8 @@ enum Command {
         #[command(flatten)]
         source: Source,
     },
-    /// Serve a recorded model over HTTP on localhost.
-    Serve {
-        #[command(flatten)]
-        source: Source,
-        #[arg(long, default_value_t = 8200)]
-        port: u16,
-    },
+    /// Serve recorded models over HTTP on localhost.
+    Serve(Serve),
     /// Read headerless feature rows from stdin and print JSON predictions.
     Predict(Source),
     /// Name runs as versions of a model and move them between stages.
@@ -118,6 +114,29 @@ struct Train {
     /// Number of rows to hold out for evaluation.
     #[arg(long, default_value_t = 30)]
     test: usize,
+}
+
+#[derive(Args)]
+struct Serve {
+    #[arg(long, default_value = "runs")]
+    runs: PathBuf,
+    /// Serve this run at /models/ID. Repeat for more. Without --run and
+    /// --model, serve the most recently saved run.
+    #[arg(long)]
+    run: Vec<String>,
+    /// Serve a registered model at /models/MODEL: NAME (in production),
+    /// NAME@VERSION or NAME@staging. Repeat for more. The first --run, or
+    /// else the first --model, also answers at /predict.
+    #[arg(long)]
+    model: Vec<String>,
+    #[arg(long, default_value_t = 8200)]
+    port: u16,
+    /// Requests for one model to answer in one turn of a worker.
+    #[arg(long, default_value_t = Options::default().batch)]
+    batch: usize,
+    /// Requests for one model that may wait or run. More get status 503.
+    #[arg(long, default_value_t = Options::default().queue)]
+    queue: usize,
 }
 
 #[derive(Args)]
@@ -291,6 +310,62 @@ fn model(command: Model) -> Result<(), Error> {
     }
 }
 
+/// Ctrl-C, or the signal that a service manager sends.
+async fn stopped() -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut terminate = signal(SignalKind::terminate())?;
+        tokio::select! {
+            result = tokio::signal::ctrl_c() => result,
+            _ = terminate.recv() => Ok(()),
+        }
+    }
+    #[cfg(not(unix))]
+    tokio::signal::ctrl_c().await
+}
+
+fn serve(args: Serve) -> Result<(), Error> {
+    let mut models = Vec::new();
+    for id in args.run {
+        let run = Run::load(&args.runs, Some(&id))?;
+        models.push((id, run));
+    }
+    let registry = Registry::new(&args.runs);
+    for name in args.model {
+        let (_, run) = registry.load(&name)?;
+        models.push((name, run));
+    }
+    if models.is_empty() {
+        let run = Run::load(&args.runs, None)?;
+        models.push((run.id.clone(), run));
+    }
+    let options = Options {
+        batch: args.batch,
+        queue: args.queue,
+    };
+    tokio::runtime::Runtime::new()?.block_on(async {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, args.port)).await?;
+        let address = listener.local_addr()?;
+        // One write: a script may read the first line and close the pipe.
+        let mut addresses = format!("http://{address}/predict\n");
+        if models.len() > 1 {
+            for (name, _) in &models {
+                addresses += &format!("http://{address}/models/{name}/predict\n");
+            }
+        }
+        eprint!("{addresses}");
+        let stop = async {
+            if let Err(error) = stopped().await {
+                eprintln!("aither: cannot wait for signals: {error}");
+                std::future::pending::<()>().await;
+            }
+        };
+        aither_serve::serve_models(listener, models, options, stop).await
+    })?;
+    Ok(())
+}
+
 async fn web(port: u16, access: Access) -> Result<(TcpListener, Option<String>), Error> {
     let token = access.resolve()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
@@ -313,14 +388,7 @@ fn execute(command: Command) -> Result<(), Error> {
             let response = aither_serve::predict(&run, &body)?;
             io::stdout().lock().write_all(&response)?;
         }
-        Command::Serve { source, port } => {
-            let run = source.load()?;
-            tokio::runtime::Runtime::new()?.block_on(async {
-                let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
-                eprintln!("http://{}/predict", listener.local_addr()?);
-                aither_serve::serve(listener, run).await
-            })?;
-        }
+        Command::Serve(args) => serve(args)?,
         Command::Sql(args) => tokio::runtime::Runtime::new()?.block_on(sql::run(args))?,
         Command::Notebook { file, port, access } => {
             tokio::runtime::Runtime::new()?.block_on(async {

@@ -25,7 +25,7 @@ cargo add --git https://github.com/aither-computer/aither aither-data aither-lea
 | `aither-data` | CSV to an Arrow table, feature tensors and class numbers |
 | `aither-learn` | A seeded split, training, loss and accuracy |
 | `aither-track` | A run on disk, a way to repeat it, and names for models |
-| `aither-serve` | A run behind an HTTP endpoint |
+| `aither-serve` | Runs behind HTTP endpoints, with queues and metrics |
 | `aither-pipe` | Steps of your own, one after another or side by side |
 | `aither-exec` | Such a pipeline on all cores, with the answer of a plain run |
 
@@ -137,6 +137,23 @@ The registry is plain JSON in `runs/registry.d/NAME/`, one numbered file for
 each change, so the files are also the history. Many processes can change it
 at once, and a killed one leaves the last complete change. It has no users
 or permissions: whoever can write to the directory can change it.
+
+### Serve several models
+
+```sh
+aither serve --model iris --model iris@2 --run ID
+curl --data-binary '5.1,3.5,1.4,0.2' http://127.0.0.1:8200/models/iris/predict
+curl http://127.0.0.1:8200/metrics
+```
+
+Each `--run` and `--model` answers at `/models/NAME/predict`, and
+`GET /models` lists them. The first `--run`, or else the first `--model`,
+also answers at `/predict`. `--queue` bounds the requests that wait for one
+model (default 32); more get status 503. `--batch` lets one worker take
+several requests in a turn, with the same answers. It is off by default
+because it makes a small model slower. Ctrl-C or SIGTERM finishes the open
+requests first. See [serving models](docs/serving.md) for the limits,
+metrics and measurements.
 
 ## Query files with SQL
 

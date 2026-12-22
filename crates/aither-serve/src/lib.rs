@@ -1,21 +1,21 @@
-//! Serve one recorded classifier. `GET /health` returns `ok`, `GET /`
-//! describes the model and `POST /predict` accepts headerless CSV rows.
+//! Serve recorded classifiers. `GET /health` returns `ok`, `GET /` describes
+//! the first model and `POST /predict` accepts headerless CSV rows for it.
+//! `GET /models` lists all models, `/models/NAME` and `/models/NAME/predict`
+//! do the same for each, and `GET /metrics` has counters for Prometheus.
 
 use std::borrow::Cow;
-use std::io;
-use std::sync::Arc;
 
 pub use aither_http::MAX_BODY_BYTES;
 use aither_track::Run;
-use axum::extract::State;
-use axum::http::{StatusCode, header};
+use axum::Json;
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use axum::{Json, Router};
 use bytes::{BufMut, Bytes};
 use serde::ser::{Error as _, SerializeSeq};
 use serde::{Serialize, Serializer};
-use tokio::net::TcpListener;
+
+mod server;
+pub use server::{MAX_MODELS, Options, serve, serve_models};
 
 const MAX_REPLY_BYTES: usize = 4 << 20;
 
@@ -40,7 +40,13 @@ impl Error {
 
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
-        (self.status, Json(self)).into_response()
+        let status = self.status;
+        let mut response = (status, Json(self)).into_response();
+        if status == StatusCode::SERVICE_UNAVAILABLE {
+            let headers = response.headers_mut();
+            headers.insert(header::RETRY_AFTER, HeaderValue::from_static("1"));
+        }
+        response
     }
 }
 
@@ -162,53 +168,6 @@ pub fn predict(run: &Run, body: &[u8]) -> Result<Bytes, Error> {
         run: &run.id,
         predictions: Predictions { run, body },
     })
-}
-
-fn json(bytes: Bytes) -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "application/json")], bytes)
-}
-
-async fn post_predict(
-    State(run): State<Arc<Run>>,
-    body: Bytes,
-) -> Result<impl IntoResponse, Error> {
-    // CPU-bound batches must not delay the other sockets' read deadlines.
-    let reply = tokio::task::spawn_blocking(move || predict(&run, &body))
-        .await
-        .map_err(|_| Error::new(StatusCode::INTERNAL_SERVER_ERROR, "prediction failed"))??;
-    Ok(json(reply))
-}
-
-async fn not_found() -> Error {
-    Error::new(
-        StatusCode::NOT_FOUND,
-        "not found: use GET /health, GET / or POST /predict",
-    )
-}
-
-/// Serve a loaded run on a loopback listener. The model is shared by all
-/// requests; the metadata returned by `GET /` is encoded once at startup.
-pub async fn serve(listener: TcpListener, run: Run) -> io::Result<()> {
-    #[derive(Serialize)]
-    struct Metadata<'a> {
-        run: &'a str,
-        features: usize,
-        classes: Classes<'a>,
-    }
-    let metadata = encode(&Metadata {
-        run: &run.id,
-        features: run.model.features(),
-        classes: Classes(&run),
-    })
-    .map_err(io::Error::other)?;
-    let router = Router::new()
-        .route("/health", get(|| async { "ok" }))
-        .route("/", get(move || async move { json(metadata) }))
-        .route("/predict", post(post_predict))
-        .fallback(not_found)
-        .method_not_allowed_fallback(not_found)
-        .with_state(Arc::new(run));
-    aither_http::serve(listener, router).await
 }
 
 #[cfg(test)]
