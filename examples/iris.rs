@@ -1,4 +1,5 @@
-//! Which species is it? The Iris example as a Rust program.
+//! Which species is it? The Iris example as a Rust program. Run it from the
+//! root of the repository:
 //!
 //!     cargo run --release -p aither --example iris
 
@@ -9,10 +10,7 @@ use aither_learn::{Config, Model, split};
 use aither_track::Run;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let csv = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/iris.csv"
-    ))?;
+    let csv = std::fs::read("examples/iris.csv")?;
     let frame = Frame::read_csv(&csv)?;
     let features = frame.numeric_tensor()?;
     let species = frame.codes("target")?;
