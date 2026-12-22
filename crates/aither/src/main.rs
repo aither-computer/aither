@@ -10,13 +10,13 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use aither_data::Frame;
-use aither_learn::{Config, Model, split};
-use aither_track::Run;
+use aither_track::{Outcome, Recipe, Run};
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use tokio::net::TcpListener;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
+
+const CSV_LIMIT: usize = 64 << 20;
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -29,6 +29,13 @@ struct Cli {
 enum Command {
     /// Train a softmax classifier and record the model and metrics.
     Run(Train),
+    /// Repeat a recorded run and compare the results. Fails if they differ.
+    Verify {
+        /// The CSV that the run was trained on.
+        csv: PathBuf,
+        #[command(flatten)]
+        source: Source,
+    },
     /// Serve a recorded model over HTTP on localhost.
     Serve {
         #[command(flatten)]
@@ -163,60 +170,46 @@ struct Summary<'a> {
     losses: &'a [f32],
 }
 
+fn print(value: &impl serde::Serialize) -> Result<(), Error> {
+    let mut out = io::stdout().lock();
+    serde_json::to_writer(&mut out, value)?;
+    writeln!(out)?;
+    Ok(())
+}
+
 fn train(args: Train) -> Result<(), Error> {
     let name = args.csv.display().to_string();
-    let frame = Frame::read_csv(&read_input(Some(args.csv), 64 << 20)?)?;
-    let labels = frame.codes(&args.target)?;
-    if args.test == 0 || args.test >= labels.ids.len() {
-        return Err("--test must leave at least one training row and one test row".into());
-    }
-    let features = frame.numeric_tensor()?;
-    let rows = split(&features, &labels.ids, args.test, args.seed)?;
-    let config = Config {
-        classes: labels.names.len(),
+    let csv = read_input(Some(args.csv), CSV_LIMIT)?;
+    let recipe = Recipe {
+        target: args.target,
+        test: args.test,
+        seed: args.seed,
         steps: args.steps,
         rate: args.rate,
     };
-    let fit = Model::fit(config, &rows.train)?;
-    let accuracy = fit.model.accuracy(&rows.test)?;
-    let mut run = Run::new(name, fit.model)?;
-    run.classes = labels.names.into_iter().map(String::from).collect();
-    run.params = [
-        ("target".into(), args.target),
-        ("steps".into(), args.steps.to_string()),
-        ("rate".into(), args.rate.to_string()),
-        ("seed".into(), args.seed.to_string()),
-        ("test".into(), args.test.to_string()),
-        (
-            "features".into(),
-            serde_json::to_string(
-                &frame
-                    .batch()
-                    .schema()
-                    .fields()
-                    .iter()
-                    .filter(|f| f.data_type().is_numeric())
-                    .map(|f| f.name())
-                    .collect::<Vec<_>>(),
-            )?,
-        ),
-    ]
-    .into();
-    run.metrics.insert("loss".into(), fit.losses);
-    run.metrics.insert("accuracy".into(), vec![accuracy]);
+    let run = recipe.train(&name, &csv)?;
     run.save(&args.runs)?;
-    let summary = Summary {
+    print(&Summary {
         run: &run.id,
-        train_rows: rows.train.len(),
-        test_rows: rows.test.len(),
-        accuracy,
+        train_rows: run.params["train"].parse()?,
+        test_rows: args.test,
+        accuracy: run.metrics["accuracy"][0],
         classes: &run.classes,
         losses: &run.metrics["loss"],
-    };
-    let mut out = io::stdout().lock();
-    serde_json::to_writer(&mut out, &summary)?;
-    writeln!(out)?;
-    Ok(())
+    })
+}
+
+fn verify(csv: PathBuf, source: &Source) -> Result<(), Error> {
+    let run = source.load()?;
+    let report = run.verify(&read_input(Some(csv), CSV_LIMIT)?)?;
+    print(&report)?;
+    match report.outcome {
+        Outcome::Identical | Outcome::WithinTolerance => Ok(()),
+        Outcome::Different if report.same_build => {
+            Err("the result differs: the same build must give identical bits".into())
+        }
+        Outcome::Different => Err("the result differs by more than the recorded tolerance".into()),
+    }
 }
 
 async fn web(port: u16, access: Access) -> Result<(TcpListener, Option<String>), Error> {
@@ -233,6 +226,7 @@ async fn web(port: u16, access: Access) -> Result<(TcpListener, Option<String>),
 fn execute(command: Command) -> Result<(), Error> {
     match command {
         Command::Run(args) => train(args)?,
+        Command::Verify { csv, source } => verify(csv, &source)?,
         Command::Predict(source) => {
             let run = source.load()?;
             let body = read_input(None, aither_serve::MAX_BODY_BYTES)?;

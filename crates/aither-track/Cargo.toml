@@ -8,12 +8,15 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+aither-data = { version = "0.1.0", path = "../aither-data" }
 aither-learn = { version = "0.1.0", path = "../aither-learn" }
+blake3 = { version = "1", features = ["pure"] }
 bytemuck = "1"
 getrandom = { version = "0.4", features = ["std"] }
 safetensors = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.11"
 tempfile = "3"
 thiserror = "2"
 

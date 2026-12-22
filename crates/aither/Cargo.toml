@@ -10,7 +10,6 @@ repository.workspace = true
 [dependencies]
 aither-console = { version = "0.1.0", path = "../aither-console" }
 aither-data = { version = "0.1.0", path = "../aither-data", features = ["sql"] }
-aither-learn = { version = "0.1.0", path = "../aither-learn" }
 aither-notebook = { version = "0.1.0", path = "../aither-notebook" }
 aither-serve = { version = "0.1.0", path = "../aither-serve" }
 aither-track = { version = "0.1.0", path = "../aither-track" }
@@ -22,6 +21,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 
 [dev-dependencies]
+aither-learn = { version = "0.1.0", path = "../aither-learn" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
 

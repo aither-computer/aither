@@ -1,0 +1,42 @@
+[
+ {
+  "request": "GET /health HTTP/1.1\r\nHost: x\r\n\r\n",
+  "response": "HTTP/1.1 200 OK\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: 2\r\nconnection: close\r\ndate: -\r\n\r\nok"
+ },
+ {
+  "request": "GET / HTTP/1.1\r\nHost: x\r\n\r\n",
+  "response": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 128\r\nconnection: close\r\ndate: -\r\n\r\n{\"run\":\"1797915685-bc10e1c7f5c24d8bbbe6e51db4da8a7d\",\"features\":4,\"classes\":[\"Iris-setosa\",\"Iris-versicolor\",\"Iris-virginica\"]}\n"
+ },
+ {
+  "request": "GET /predict HTTP/1.1\r\nHost: x\r\n\r\n",
+  "response": "HTTP/1.1 404 Not Found\r\ncontent-type: application/json\r\nallow: POST\r\ncontent-length: 62\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"not found: use GET /health, GET / or POST /predict\"}"
+ },
+ {
+  "request": "GET /nope HTTP/1.1\r\nHost: x\r\n\r\n",
+  "response": "HTTP/1.1 404 Not Found\r\ncontent-type: application/json\r\ncontent-length: 62\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"not found: use GET /health, GET / or POST /predict\"}"
+ },
+ {
+  "request": "POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n",
+  "response": "HTTP/1.1 404 Not Found\r\ncontent-type: application/json\r\nallow: GET,HEAD\r\ncontent-length: 62\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"not found: use GET /health, GET / or POST /predict\"}"
+ },
+ {
+  "request": "POST /predict HTTP/1.1\r\nHost: x\r\nContent-Length: 32\r\n\r\n5.1,3.5,1.4,0.2\n6.7,3.0,5.2,2.3\n",
+  "response": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 246\r\nconnection: close\r\ndate: -\r\n\r\n{\"run\":\"1797915685-bc10e1c7f5c24d8bbbe6e51db4da8a7d\",\"predictions\":[{\"class\":0,\"name\":\"Iris-setosa\",\"probabilities\":[0.9713708,0.028618775,0.000010412758]},{\"class\":2,\"name\":\"Iris-virginica\",\"probabilities\":[0.0015377846,0.25698918,0.7414731]}]}\n"
+ },
+ {
+  "request": "POST /predict HTTP/1.1\r\nHost: x\r\nContent-Length: 12\r\n\r\n5.1,3.5,1.4\n",
+  "response": "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: 51\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"row 1 has 3 features; the model takes 4\"}"
+ },
+ {
+  "request": "POST /predict HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n",
+  "response": "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: 100\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"the body has no rows: send one row of features on each line, for example 5.1,3.5,1.4,0.2\"}"
+ },
+ {
+  "request": "POST /predict HTTP/1.1\r\nHost: x\r\nContent-Length: 10\r\n\r\n1,2,3,nan\n",
+  "response": "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: 50\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"row 1 has a value that is not a number\"}"
+ },
+ {
+  "request": "POST /predict HTTP/1.1\r\nHost: x\r\nContent-Length: 1048577\r\n\r\n",
+  "response": "HTTP/1.1 413 Payload Too Large\r\ncontent-type: application/json\r\ncontent-length: 38\r\nconnection: close\r\ndate: -\r\n\r\n{\"error\":\"request body exceeds 1 MiB\"}"
+ }
+]

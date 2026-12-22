@@ -13,10 +13,12 @@ use aither_learn::Model;
 use safetensors::tensor::{Dtype, SafeTensors, TensorView};
 use serde::{Deserialize, Serialize};
 
+mod recipe;
 mod storage;
 #[cfg(test)]
 mod tests;
 
+pub use recipe::{Outcome, Recipe, Report, Tolerance, sha256};
 use storage::Directory;
 
 const ID_LIMIT: usize = 64;
@@ -49,6 +51,33 @@ pub enum Error {
     /// The record is inconsistent or exceeds a storage limit.
     #[error("invalid run: {0}")]
     Invalid(&'static str),
+    /// The training data is not a usable CSV.
+    #[error(transparent)]
+    Data(#[from] aither_data::Error),
+    /// Both sides of the split need a row.
+    #[error("the test rows must leave at least one training row and one test row")]
+    Split,
+    /// The run cannot be repeated from its record.
+    #[error(
+        "the run has no usable {0:?} parameter, so it cannot be repeated: an older aither made it, or a program without Recipe::train"
+    )]
+    NotRecorded(&'static str),
+    /// The bytes of the CSV are not those the run was trained on.
+    #[error("the data changed: the run records SHA-256 {recorded}, this file has {actual}")]
+    DataChanged {
+        /// Digest in the run.
+        recorded: String,
+        /// Digest of the given bytes.
+        actual: String,
+    },
+    /// The run used an algorithm that this version does not have.
+    #[error("this aither cannot repeat a run with {key} {value:?}")]
+    Unsupported {
+        /// Name of the parameter.
+        key: &'static str,
+        /// Its recorded value.
+        value: String,
+    },
 }
 
 /// A training experiment and its classifier.
@@ -129,7 +158,8 @@ impl Run {
     /// Publish once, without replacing an existing run. The limits are 8 MiB
     /// for the JSON and 64 MiB for the model. Readers see a complete run even
     /// when writers race. If updating `latest` fails, the ID remains readable.
-    pub fn save(&self, dir: &Path) -> Result<(), Error> {
+    pub fn save(&self, dir: impl AsRef<Path>) -> Result<(), Error> {
+        let dir = dir.as_ref();
         check_id(&self.id)?;
         self.validate()?;
         let prefix = format!(".stage-{:032x}", random_suffix()?);
@@ -162,8 +192,8 @@ impl Run {
     }
 
     /// Restore an explicit ID, or the last published run for `None`.
-    pub fn load(dir: &Path, id: Option<&str>) -> Result<Self, Error> {
-        let root = Directory::open(dir)?;
+    pub fn load(dir: impl AsRef<Path>, id: Option<&str>) -> Result<Self, Error> {
+        let root = Directory::open(dir.as_ref())?;
         let latest;
         let id = match id {
             Some(id) => id,

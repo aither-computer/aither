@@ -3,8 +3,6 @@
 //!
 //!     cargo run --release -p aither --example iris
 
-use std::path::Path;
-
 use aither_data::Frame;
 use aither_learn::{Config, Model, split};
 use aither_track::Run;
@@ -30,7 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut run = Run::new("iris".into(), fit.model)?;
     run.classes = species.names.iter().map(|name| name.to_string()).collect();
     run.metrics.insert("loss".into(), fit.losses);
-    run.save(Path::new("runs"))?;
+    run.save("runs")?;
     println!("saved     runs/{}", run.id);
 
     for flower in [[5.1, 3.5, 1.4, 0.2], [6.7, 3.0, 5.2, 2.3]] {

@@ -41,6 +41,18 @@ record batch and a model is weights you can read. With the `sql` feature of
 `aither-data`, `Frame::dataframe` gives you a DataFusion `DataFrame` to
 select, filter, join and group.
 
+`Recipe` does the steps of the example in one call and records how to repeat
+them. Later, `verify` trains again and compares the bits:
+
+```rust
+use aither_track::{Recipe, Run};
+
+let csv = std::fs::read("examples/iris.csv")?;
+Recipe::default().train("iris", &csv)?.save("runs")?;
+let run = Run::load("runs", None)?;
+println!("{:?}", run.verify(&csv)?.outcome); // Identical
+```
+
 ## Try Iris from the command line
 
 From this checkout, use `nix develop` or install the Rust toolchain in
@@ -85,6 +97,20 @@ unless you pass `--run ID`. Prediction takes headerless CSV in training
 feature order and returns the class, name and probabilities of each row.
 The HTTP server also exposes `GET /health` and `GET /` for model details.
 Requests are limited to 1 MiB with five-second header and body deadlines.
+
+### Repeat a run
+
+```sh
+aither verify examples/iris.csv            # the last run, or --run ID
+```
+
+`verify` trains again and compares every weight, bias, loss and the
+accuracy. The build that made the run must give the same bits. Another build
+must stay within the tolerance in the record. The command prints a JSON
+report. It exits with status 1 if the result differs, if the CSV is not the
+recorded file byte for byte, or if the run does not record how to repeat it.
+See [numerical checks](docs/numeric-checks.md#repeating-a-run) for the rules
+and their limits.
 
 ## Query files with SQL
 

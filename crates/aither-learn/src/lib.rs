@@ -2,6 +2,31 @@
 
 use arrow::tensor::Float32Tensor;
 
+/// Name of the row order that [`split`] produces. A run records it, so change
+/// it when a seed no longer gives the same rows in the same order.
+pub const SPLIT: &str = "lcg32-sort-1";
+
+/// Name of the order in which [`Model::fit`] adds up `f32` values: one row
+/// after another in the order of the split, and one feature after another in
+/// each row, on a single thread. A run records it, so change it when the
+/// order changes. The number of cores never affects a result.
+pub const ORDER: &str = "rows-then-features-1";
+
+/// How far [`Model::fit`] may end from the same training on another build, as
+/// an absolute and also a relative difference: `4 sqrt(rows * steps)` times
+/// `f32::EPSILON`.
+///
+/// IEEE 754 fixes every operation of the training except `exp` and `ln`. Two
+/// math libraries that are each within 2 units in the last place differ by at
+/// most 4. A parameter adds up one such term per row and step, and rounding
+/// errors without a common sign grow as the square root of their number. This
+/// is a stated tolerance and not a proved bound: it assumes features near 1 to
+/// 10 and a learning rate at which training settles.
+pub fn tolerance(rows: usize, steps: usize) -> f32 {
+    let terms = rows as f64 * steps as f64;
+    (4.0 * terms.max(1.0).sqrt() * f64::from(f32::EPSILON)) as f32
+}
+
 /// A training or prediction input is invalid, or training diverged.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum Error {
