@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">aither computer — angular lambda</title>
+  <rect width="512" height="512" fill="#109d52"/>
+  <g fill="none" stroke="#8fe0b0" stroke-width="18" stroke-linejoin="round">
+    <path d="M192 84V48L164 20V0 M256 84V0 M320 84V48L348 20V0"/>
+    <path d="M428 192H464L492 164H512 M428 256H512 M428 320H464L492 348H512"/>
+    <path d="M192 428V464L164 492V512 M256 428V512 M320 428V464L348 492V512"/>
+    <path d="M84 192H48L20 164H0 M84 256H0 M84 320H48L20 348H0"/>
+  </g>
+  <path fill="#0a6e39" stroke="#fff" stroke-width="16" stroke-linejoin="round"
+        d="M148 78H376Q434 78 434 136V376Q434 434 376 434H136Q78 434 78 376V148Z"/>
+  <path fill="#fff" d="M163 130H235L260 155L333 314L348 329H382V379H322L290 347L250 263L195 379H129L219 201L210 180H163Z"/>
+</svg>
