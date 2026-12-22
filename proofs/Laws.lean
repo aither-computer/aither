@@ -1,11 +1,11 @@
-import AitherPipe
+import Aither
 import Mathlib.CategoryTheory.Monoidal.Types.Basic
 
 /- The left sides below are the extracted Rust interpreter, not a second evaluator.
    Sequencing preserves even rejection, panic and divergence. Parallel reordering
    is only valid for independent, total steps on the indicated input shapes. -/
 namespace Pipeline
-open Aeneas Aeneas.Std aither_pipe CategoryTheory MonoidalCategory
+open Aeneas Aeneas.Std aither.aither_pipe CategoryTheory MonoidalCategory
 open Pipe (run)
 
 local infixr:58 " ;; " => fun p q => Pipe.Seq (p, q)

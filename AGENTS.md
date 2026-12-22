@@ -62,12 +62,23 @@ Represent pipelines as data, not `dyn` closures. Avoid nested-loop exits
 and generic instantiations with `&mut` that Charon cannot extract. Keep IO,
 randomness and scheduling outside the interpreter.
 
+`aither-plan` decides which task runs next and what a finished task means;
+`proofs/PlanLaws.lean` proves that every schedule gives the answer of
+`Pipe::run`. `aither-exec` adds only threads, a mutex and the handling of
+panics, which no proof covers. Keep every decision that can change an answer
+in `aither-plan`, and test the threads with rendezvous, not with timing.
+
 Run `bash proofs/check` on x86-64 Linux with rustup, a C compiler, curl,
 tar, zstd, git and jq. The script pins Aeneas, Charon, Rust nightly, Lean
-and Mathlib together. It extracts the Rust interpreter, then checks
-`proofs/Laws.lean` against it. Change the laws with the implementation;
-do not edit generated files in `proofs/.lake`, assume the result, or
-replace extraction with a mock. CI runs this separately on proof changes.
+and Mathlib together. It extracts the pure crates into one Lean model,
+checks the laws of each crate against it, and fails if a law rests on
+`sorry` or on any axiom but Lean's own three. Change the laws with the
+implementation; do not edit generated files in `proofs/.lake`, assume the
+result, or replace extraction with a mock. CI runs this separately on
+proof changes.
+
+To add a pure crate, add `crate:LawsFile` to the list in `proofs/check` and
+`crates/<crate>/**` to `lean.yml`. The check fails without the second.
 
 ## Delivery
 

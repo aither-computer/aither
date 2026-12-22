@@ -4,6 +4,24 @@
 # including its Lake manifest. Upgrade these pins together (decision 01).
 set -euo pipefail
 cd "$(dirname "$0")"
+proofs=$PWD
+
+# Each pure crate and the file in proofs/ with its laws. List a crate after
+# the crates it depends on. The laws in one file can import the files above.
+checked=(
+    aither-pipe:Laws
+    aither-plan:PlanLaws
+)
+crates=("${checked[@]%%:*}")
+laws=("${checked[@]##*:}")
+laws=("${laws[@]/#/$proofs/}")
+for crate in "${crates[@]}"; do
+    grep -qF -- "- crates/$crate/**" ../.github/workflows/lean.yml || {
+        echo "lean.yml does not run this check when $crate changes" >&2
+        exit 1
+    }
+done
+
 mkdir -p .lake
 cd .lake
 
@@ -44,24 +62,34 @@ jq -e --arg rev "$mathlib" '.packages[] | select(.name == "mathlib") | .rev == $
 # extraction rather than assuming an opaque model of failure propagation.
 rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
     --component rustc-dev,llvm-tools,rust-src,miri
-charon rustc --preset=aeneas \
-    --exclude 'crate::{core::fmt::Debug}' --exclude 'crate::{core::clone::Clone}' \
-    --exclude 'crate::{core::cmp::PartialEq}' --exclude 'crate::{core::cmp::Eq}' \
+
+# One model holds all the crates, because Charon sees the source of a function
+# only in the crate it belongs to. Start from an empty target: Cargo would
+# skip a crate it finds unchanged, and Charon would leave it out.
+rm -rf target generated
+CARGO_TARGET_DIR=$PWD/target charon cargo --preset=aeneas \
+    --merge-crates --merged-crate-name aither \
+    --exclude '_::{core::fmt::Debug}' --exclude '_::{core::clone::Clone}' \
+    --exclude '_::{core::cmp::PartialEq}' --exclude '_::{core::cmp::Eq}' \
     --include 'core::option::{core::ops::try_trait::Try}::branch' \
     --include 'core::option::{core::ops::try_trait::FromResidual}::from_residual' \
-    --dest-file=aither_pipe.llbc -- --edition=2024 --crate-type lib \
-    --crate-name aither_pipe ../../crates/aither-pipe/src/lib.rs
-aeneas -backend lean -warnings-as-errors -no-progress-bar aither_pipe.llbc -dest generated
+    --dest-file="$PWD/aither.llbc" -- \
+    --manifest-path ../../Cargo.toml --locked --lib "${crates[@]/#/--package=}"
+aeneas -backend lean -warnings-as-errors -no-progress-bar aither.llbc -dest generated
 
 # Only fetch the Mathlib modules the pinned backend and our laws import.
-(
+mapfile -t modules < <(
     cd "$backend"
-    mapfile -t modules < <(grep -rhE --include='*.lean' '^(public )?(meta )?import (Mathlib|Batteries)\.' \
-        Aeneas AeneasMeta Aeneas*.lean | awk '{sub(/^.*import /, ""); print $1}' | sort -u)
-    lake exe cache get "${modules[@]}" Mathlib.CategoryTheory.Monoidal.Types.Basic
+    grep -rhE --include='*.lean' '^(public )?(meta )?import (Mathlib|Batteries)\.' \
+        Aeneas AeneasMeta Aeneas*.lean "${laws[@]/%/.lean}" |
+        awk '{sub(/^.*import /, ""); print $1}' | sort -u
 )
+(cd "$backend" && lake exe cache get "${modules[@]}")
 paths=$(cd "$backend" && lake env printenv LEAN_PATH)
 cd generated
 export LEAN_PATH="$PWD:$paths"
-lean -DwarningAsError=true -o AitherPipe.olean AitherPipe.lean
-lean -DwarningAsError=true ../../Laws.lean
+lean -DwarningAsError=true -o Aither.olean Aither.lean
+for law in "${laws[@]}"; do
+    lean -DwarningAsError=true --root="$proofs" -o "${law##*/}.olean" "$law.lean"
+done
+lean --run "$proofs/Audit.lean" "${laws[@]##*/}"

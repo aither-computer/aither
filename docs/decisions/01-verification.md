@@ -48,6 +48,10 @@ else.
   monoidal structure is written over the generated functions, which
   return `Result`. A contributor who changes only an IO crate never
   touches Lean.
+- **All pure crates go into one model,** because Charon sees the source
+  of a function only in the crate it belongs to. Each crate has its own
+  laws file. `proofs/Audit.lean` prints the axioms under every theorem
+  and accepts only `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Risks
 
@@ -87,3 +91,9 @@ No tool verifies async Rust. The cluster is designed as a synchronous
 state machine behind traits for the clock, randomness and IO. The pure
 planner holds the proved part. The async shell is tested with turmoil
 and Shuttle.
+
+No tool verifies the threads of `aither-exec` either. The scheduler they
+share is a pure state machine in `aither-plan`, called under one mutex, and
+the laptop law covers every order of those calls. What is trusted and only
+tested: that the threads follow the protocol, the wake-ups, catching a
+panic, and `std`.

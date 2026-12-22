@@ -75,6 +75,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "aither-exec"
+version = "0.1.0"
+dependencies = [
+ "aither-data",
+ "aither-learn",
+ "aither-pipe",
+ "aither-plan",
+ "proptest",
+]
+
+[[package]]
 name = "aither-http"
 version = "0.1.0"
 dependencies = [
@@ -118,6 +129,14 @@ dependencies = [
 name = "aither-pipe"
 version = "0.1.0"
 dependencies = [
+ "proptest",
+]
+
+[[package]]
+name = "aither-plan"
+version = "0.1.0"
+dependencies = [
+ "aither-pipe",
  "proptest",
 ]
 

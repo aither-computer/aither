@@ -26,6 +26,15 @@ cargo add --git https://github.com/aither-computer/aither aither-data aither-lea
 | `aither-learn` | A seeded split, training, loss and accuracy |
 | `aither-track` | A run on disk: model, metrics and settings |
 | `aither-serve` | A run behind an HTTP endpoint |
+| `aither-pipe` | Steps of your own, one after another or side by side |
+| `aither-exec` | Such a pipeline on all cores, with the answer of a plain run |
+
+[`cross_validation.rs`](crates/aither-exec/examples/cross_validation.rs)
+trains five classifiers at the same time:
+
+```sh
+cargo run --release -p aither-exec --example cross_validation
+```
 
 These crates do not hide what they are built on. A `Frame` is an Arrow
 record batch and a model is weights you can read. With the `sql` feature of
@@ -109,6 +118,7 @@ proxy. The notebook still checks the browser origin and CSRF token.
 ## Development
 
 See [the workspace guide](AGENTS.md), [pipeline proofs](proofs/Laws.lean),
+[the laptop law](proofs/PlanLaws.lean),
 [the roadmap](ROADMAP.md) and [the site](site/README.md). The final Bend
 packages, notebooks and proof suite remain available at
 [`bend-final`](https://github.com/aither-computer/aither/tree/bend-final).
