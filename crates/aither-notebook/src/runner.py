@@ -26,7 +26,8 @@ for i, source in code:
         if last:
             # As at a Python prompt, display the last expression unless it is None.
             exec(compile(ast.Interactive([last]), filename, "single"), scope)
-    except BaseException as exc:
+    # A user's sys.exit or interrupt belongs to the cell, not the runner.
+    except (Exception, SystemExit, KeyboardInterrupt) as exc:
         ok = False
         tb = exc.__traceback__.tb_next  # omit this runner's own frame
         traceback.print_exception(type(exc), exc, tb, file=err)

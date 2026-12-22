@@ -204,6 +204,25 @@ async fn run_all_shares_scope_once_and_a_selected_cell_ignores_later_cells() {
 }
 
 #[tokio::test]
+async fn exiting_a_cell_reports_its_location_and_stops_the_notebook() {
+    let dir = tempfile::tempdir().unwrap();
+    let cells = book::parse("# %%\nimport sys\nsys.exit(4)\n# %%\nprint('unreachable')").unwrap();
+    let reports = run::execute(dir.path(), "book.py", &cells, None, RUN)
+        .await
+        .unwrap();
+    let results = serde_json::to_value(reports).unwrap();
+    assert_eq!(results.as_array().unwrap().len(), 1);
+    assert_eq!(results[0]["ok"], false);
+    assert_eq!(results[0]["spot"], serde_json::json!([0, 2]));
+    assert!(
+        results[0]["stderr"]
+            .as_str()
+            .unwrap()
+            .contains("SystemExit: 4")
+    );
+}
+
+#[tokio::test]
 async fn python_is_bounded_in_time_and_output() {
     let dir = tempfile::tempdir().unwrap();
     for (source, deadline, expected) in [

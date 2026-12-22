@@ -185,7 +185,7 @@ pub(super) async fn open(server: &Server, file: String, nonce: &str) -> Reply<St
     .await?;
     // A script element ends at </script> even with type=application/json.
     Ok(format!(
-        include_str!("page.html"),
+        include_str!("page.html.in"),
         style = include_str!("system.css"),
         icon = include_str!("icon.svg"),
         script = include_str!("editor.js"),
