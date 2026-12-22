@@ -93,11 +93,12 @@ shared toolchain on this machine. It was removed again.
 
 ## What surprised
 
-- **The notebook is not the slow part. The first build is.** The command in
-  our README, `cargo run --release -p aither --example iris`, took
+- **The notebook is not the slow part. The first build is.** The command that
+  our README gave then, `cargo run --release -p aither --example iris`, took
   **43 minutes** from nothing (one run, noisy, load 2 to 16). Package `aither`
   brings in DataFusion for `aither sql`. The same program in a project with
-  only the three library crates took 222 s, at a lower load.
+  only the three library crates took 222 s, at a lower load. This is fixed: the
+  example is now in `aither-track`, and its first run took 200 s.
 - **Plain Rust is close to a notebook.** The difference for one edit is 0.9 s.
 - **Keeping values fights the borrow checker.** Our API borrows on purpose, to
   avoid copies. evcxr dislikes exactly that.
@@ -138,7 +139,7 @@ RUSTUP_HOME=/tmp/r rustup toolchain install 1.99.1 --profile minimal && du -sm /
 nix path-info -Sh nixpkgs#gcc
 du -sm $T/cargo
 (cd $D/library && cargo tree --locked -e normal,build --prefix none | sed 's/ (\*)//' | sort -u | wc -l)
-time cargo run --release --locked -p aither --example iris --target-dir $T/readme   # the README command
+time cargo run --release --locked -p aither-track --example iris --target-dir $T/readme   # `-p aither` at f549560
 ```
 
 ## Options and tradeoffs
@@ -153,9 +154,9 @@ The choice is the owner's.
 | **D. evcxr inside our binary** | Kept values and our look | 218 more crates, two license exceptions, an 11-minute build, and a library whose authors make it for their own tools |
 | **E. More Python and SQL cells, or a Python kernel** | The fastest cells | It goes against the goal in `ROADMAP.md`: machine learning in Rust |
 
-**Proposal, awaiting the owner: B,** and first make `examples/iris.rs` build
-without DataFusion. That is the largest gain here: 43 minutes to about 4. Leave
-the Python notebook as it is. Whether it stays at all is a separate question.
+**Proposal, awaiting the owner: B.** The largest gain is already made:
+`examples/iris.rs` builds without DataFusion. Leave the Python notebook as it
+is. Whether it stays at all is a separate question.
 
 **Kept values become worth more** if users train for minutes and then explore the
 result in small steps. Then evcxr (B or D) beats A and C. `aither-cache`, new on `main`, may close part of
