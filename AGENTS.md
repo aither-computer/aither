@@ -92,8 +92,9 @@ implementation; do not edit generated files in `proofs/.lake`, assume the
 result, or replace extraction with a mock. CI runs this separately on
 proof changes.
 
-To add a pure crate, add `crate:LawsFile` to the list in `proofs/check` and
-`crates/<crate>/**` to `lean.yml`. The check fails without the second.
+To add a pure crate, add `crate:LawsFile` to the list in `proofs/check`,
+`crates/<crate>/**` to `lean.yml` and its main theorems to `proofs/Audit.lean`.
+The check fails without them, and if a listed theorem is gone.
 
 ## Delivery
 
