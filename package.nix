@@ -2,7 +2,9 @@
   lib,
   rustPlatform,
   makeWrapper,
+  pkg-config,
   python3,
+  zstd,
 }:
 
 rustPlatform.buildRustPackage {
@@ -30,7 +32,12 @@ rustPlatform.buildRustPackage {
     "-p"
     "aither"
   ];
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [
+    makeWrapper
+    pkg-config
+  ];
+  # Parquet files use zstd. The build links the library from nixpkgs.
+  buildInputs = [ zstd ];
   nativeCheckInputs = [ python3 ];
   postInstall = ''
     install -Dm644 -t "$out/share/aither/examples" examples/iris.csv examples/iris.py
