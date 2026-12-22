@@ -19,6 +19,7 @@ seconds that it runs here, or one that a daemon outside makes for the program
 through a Unix socket. It hides the sockets of the usual resolvers.
 """
 
+import contextlib
 import fcntl
 import html.parser
 import http.client
@@ -141,10 +142,9 @@ def prove_that_attempts_are_seen(outside):
     if quiet := outside.take():
         fail(f"packets before the check began: {quiet}")
     for expected, attempt in attempts(outside):
-        try:
+        # Nothing answers, so the attempt fails. Only its packet matters.
+        with contextlib.suppress(OSError):
             attempt()
-        except OSError:
-            pass
         if expected not in (seen := outside.take()):
             fail(f"the check is blind: it did not see {expected}, only {seen}")
         print(f"offline: sees {expected}")
