@@ -1,0 +1,23 @@
+# The Rust workspace of aither (decision 00). The crates live in crates/,
+# next to the Bend packages until iris-01 removes them.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/aither-computer/aither"
+
+[workspace.lints.rust]
+# Pure and ordinary crates have no unsafe code. A kernel crate that needs it
+# sets its own lints and gets Miri and Kani (decision 01).
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"

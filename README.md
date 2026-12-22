@@ -37,6 +37,18 @@ foundations, R1 Laptop, R2 Cluster, R3 Platform), the crates and the
 decisions. The [issues](https://github.com/aither-computer/aither/issues)
 carry the detail.
 
+## The Rust workspace
+
+The Rust crates live in `crates/` (see [`ROADMAP.md`](ROADMAP.md)). The
+toolchain is pinned in `rust-toolchain.toml`. The gates:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check        # licenses, advisories and sources (deny.toml)
+```
+
 ## Start
 
 You need `bend` 2 and `clang` on your `PATH`. Build the notebook server

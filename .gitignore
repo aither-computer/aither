@@ -12,3 +12,6 @@
 /site/.cloudflare/
 /.cloudflare/
 examples/runs/
+
+# Rust
+/target/
