@@ -172,7 +172,7 @@ impl Frame {
 
     /// Number of rows without a value in this column.
     pub fn missing(&self, name: &str) -> Result<usize, Error> {
-        Ok(self.column(name)?.null_count())
+        Ok(self.column(name)?.logical_null_count())
     }
 
     /// Keep the rows that have a value in all the named columns, in order.
@@ -181,11 +181,16 @@ impl Frame {
             .iter()
             .map(|name| self.column(name))
             .collect::<Result<Vec<_>, _>>()?;
-        if columns.iter().all(|column| column.null_count() == 0) {
+        if columns
+            .iter()
+            .all(|column| column.logical_null_count() == 0)
+        {
             return Ok(self.clone());
         }
+        // Some types, such as `Null`, have missing values but no null buffer.
+        let present: Vec<_> = columns.iter().filter_map(|c| c.logical_nulls()).collect();
         let keep: BooleanArray = (0..self.0.num_rows())
-            .map(|row| Some(columns.iter().all(|column| column.is_valid(row))))
+            .map(|row| Some(present.iter().all(|column| column.is_valid(row))))
             .collect();
         Ok(Self(filter_record_batch(&self.0, &keep)?))
     }
