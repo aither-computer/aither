@@ -1,5 +1,7 @@
 //! Local training, prediction and web services in one executable.
 
+mod sql;
+
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::net::Ipv4Addr;
@@ -36,6 +38,8 @@ enum Command {
     },
     /// Read headerless feature rows from stdin and print JSON predictions.
     Predict(Source),
+    /// Query local CSV and Parquet files with SQL.
+    Sql(sql::Sql),
     /// Run a Python percent-format notebook on localhost.
     Notebook {
         #[arg(default_value = "untitled.py")]
@@ -243,6 +247,7 @@ fn execute(command: Command) -> Result<(), Error> {
                 aither_serve::serve(listener, run).await
             })?;
         }
+        Command::Sql(args) => tokio::runtime::Runtime::new()?.block_on(sql::run(args))?,
         Command::Notebook { file, port, access } => {
             tokio::runtime::Runtime::new()?.block_on(async {
                 let (listener, token) = web(port, access).await?;

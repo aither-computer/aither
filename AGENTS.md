@@ -5,13 +5,23 @@ relevant issue in `aither-computer/aither`. R0 replaces the Bend plan;
 `bend-final` preserves the old sources. Do not revive Bend gates or add
 Bend as a runtime dependency. `CLAUDE.md` and `GEMINI.md` link here.
 
+## Goal
+
+People do machine learning in Rust with aither. Judge a change by the
+program a user writes: plain functions and structs, few types, and direct
+access to Arrow, DataFusion and the tensor library. Do not wrap a library
+only to rename it, and do not add a layer for a single caller. Every CLI
+feature must be as easy from a Rust program (`examples/iris.rs`). Do not
+extend the Python surface without the owner's decision.
+
 ## Workspace
 
 - `crates/aither` owns CLI parsing and service startup. Put reusable code
   in the library crates. Inherit workspace metadata and lints. Pin the
   toolchain in `rust-toolchain.toml`, commit `Cargo.lock`, forbid unsafe
   code, document public APIs, and prefer established crates to new codecs.
-- `aither-data` reads CSV into Arrow. `aither-learn` consumes a row-major
+- `aither-data` reads CSV into Arrow. DataFusion is behind its `sql` feature,
+  because it is most of the build; keep the default build small. `aither-learn` consumes a row-major
   matrix and class IDs. Keep label order, seeded split order and `f32`
   reduction order reproducible. `aither-track` publishes immutable run
   directories. `aither-serve` shares prediction logic with the CLI.

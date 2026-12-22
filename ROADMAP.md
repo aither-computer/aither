@@ -4,6 +4,12 @@ aither is an ML platform that is fast and correct, and that belongs to
 the people who run it. It runs on a laptop or a large cluster, and
 whoever runs it owns it.
 
+People use it to do machine learning in Rust. They write ordinary Rust
+programs on small crates that show the libraries they are built on. aither
+does not add a layer to hide those libraries, and it is not a Rust engine
+for people who write Python. Where an issue below asks for Python, that goal
+comes first.
+
 It is written in Rust, with Lean specifications for the pure cores
 ([decision 00](docs/decisions/00-rust.md)). This file replaces the Bend
 plan (P0 to P4). The issues carry the detail: each has a milestone for
@@ -125,7 +131,7 @@ The findings of the review of the Bend code are requirements here:
 - `pipe-03` · Run a pipeline on all cores. The parallel run equals the sequential run (the first case of the laptop law).
 - `plan-01` · State the laptop law in Lean, and prove it for workers on one machine.
 - `data-02` · SQL over local CSV and Parquet with DataFusion.
-- `data-03` · The frame API: select, filter, join and group, in Rust and Python.
+- `data-03` · Select, filter, join and group in Rust, with DataFusion's own `DataFrame`.
 - `learn-02` · Neural networks: MLP and CNN, trained on CPU or GPU, whichever the machine has.
 - `learn-03` · Reproducible training: fixed seeds and a fixed reduction order. The tolerance is written in the run.
 - `track-02` · The model registry: versions, stages, and the lineage to data and code.

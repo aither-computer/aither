@@ -18,6 +18,7 @@ rustPlatform.buildRustPackage {
       ./crates
       ./examples/iris.csv
       ./examples/iris.py
+      ./examples/iris.rs
     ];
   };
   cargoLock.lockFile = ./Cargo.lock;

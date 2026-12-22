@@ -1,14 +1,42 @@
 # aither
 
-Train a softmax classifier from CSV, keep the results on disk and serve
-predictions locally. One Rust binary runs the command line, model server,
-Python notebook and cluster dashboard. No account or telemetry is required.
+Machine learning in Rust. You write ordinary Rust programs with small
+crates for data, training and records, and one binary runs, queries and
+serves the results. No account or telemetry is required.
 
-## Try Iris
+## Write it in Rust
+
+[`examples/iris.rs`](examples/iris.rs) reads a CSV, trains a classifier,
+checks it on flowers it did not see, saves it and makes predictions:
+
+```sh
+cargo run --release -p aither --example iris
+```
+
+In your own project, add the crates you need from Git. They are not on
+crates.io yet.
+
+```sh
+cargo add --git https://github.com/aither-computer/aither aither-data aither-learn aither-track
+```
+
+| Crate | What it gives you |
+| --- | --- |
+| `aither-data` | CSV to an Arrow table, feature tensors and class numbers |
+| `aither-learn` | A seeded split, training, loss and accuracy |
+| `aither-track` | A run on disk: model, metrics and settings |
+| `aither-serve` | A run behind an HTTP endpoint |
+
+These crates do not hide what they are built on. A `Frame` is an Arrow
+record batch and a model is weights you can read. With the `sql` feature of
+`aither-data`, `Frame::dataframe` gives you a DataFusion `DataFrame` to
+select, filter, join and group.
+
+## Try Iris from the command line
 
 From this checkout, use `nix develop` or install the Rust toolchain in
 [`rust-toolchain.toml`](rust-toolchain.toml). Python 3 is only needed for
-notebooks and their tests.
+the notebook and its tests.
 
 ```sh
 cargo build --locked -p aither
@@ -29,9 +57,11 @@ curl --data-binary '5.1,3.5,1.4,0.2' http://127.0.0.1:8200/predict
 
 `run` uses every numeric column in file order. The `--target` column
 (default `target`) must be text. Column names must be unique and every
-row must match the header. A column with an empty or nonnumeric field is
-text, not a numeric feature with a missing value. The CLI accepts up to
-64 MiB of CSV. Inspect the recorded feature names before using new data.
+row must match the header. An empty field in a number column is a missing
+value, and `run` stops instead of guessing one. Remove those rows with
+`aither sql`, or fill them in Rust with `Frame::fill_missing`. A column with
+other text is not a feature. The CLI accepts up to 64 MiB of CSV. Inspect
+the recorded feature names before using new data.
 
 The default `--seed 7 --test 30 --steps 300 --rate 0.1` trains on 120
 flowers and gets all 30 held-out species right. The JSON summary gives the
@@ -46,6 +76,17 @@ unless you pass `--run ID`. Prediction takes headerless CSV in training
 feature order and returns the class, name and probabilities of each row.
 The HTTP server also exposes `GET /health` and `GET /` for model details.
 Requests are limited to 1 MiB with five-second header and body deadlines.
+
+## Query files with SQL
+
+```sh
+aither sql 'SELECT target, avg("petal length (cm)") FROM iris GROUP BY target' examples/iris.csv
+aither sql 'SELECT * FROM t WHERE age IS NOT NULL' t=people.parquet --format csv > clean.csv
+```
+
+Each file is a table with the name of the file. The query runs on all cores
+in [DataFusion](https://datafusion.apache.org). It can read only the files
+you name, and it cannot write. Rows have no fixed order without `ORDER BY`.
 
 ## Notebook and console
 
