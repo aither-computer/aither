@@ -25,11 +25,5 @@ aither-learn = { version = "0.1.0", path = "../aither-learn" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
 
-# The example users read first. It lives beside its data.
-[[example]]
-name = "iris"
-path = "../../examples/iris.rs"
-test = true
-
 [lints]
 workspace = true

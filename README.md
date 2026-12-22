@@ -10,7 +10,7 @@ serves the results. No account or telemetry is required.
 checks it on flowers it did not see, saves it and makes predictions:
 
 ```sh
-cargo run --release -p aither --example iris
+cargo run --release -p aither-track --example iris
 ```
 
 In your own project, add the crates you need from Git. They are not on

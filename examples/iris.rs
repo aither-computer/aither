@@ -1,7 +1,7 @@
 //! Which species is it? The Iris example as a Rust program. Run it from the
 //! root of the repository:
 //!
-//!     cargo run --release -p aither --example iris
+//!     cargo run --release -p aither-track --example iris
 
 use aither_data::Frame;
 use aither_learn::{Config, Model, split};
