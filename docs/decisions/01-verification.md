@@ -91,3 +91,9 @@ No tool verifies async Rust. The cluster is designed as a synchronous
 state machine behind traits for the clock, randomness and IO. The pure
 planner holds the proved part. The async shell is tested with turmoil
 and Shuttle.
+
+No tool verifies the threads of `aither-exec` either. The scheduler they
+share is a pure state machine in `aither-plan`, called under one mutex, and
+the laptop law covers every order of those calls. What is trusted and only
+tested: that the threads follow the protocol, the wake-ups, catching a
+panic, and `std`.

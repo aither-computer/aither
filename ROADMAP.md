@@ -48,6 +48,7 @@ These hold in every phase. An issue that breaks one is not done.
 | --- | --- | --- | --- |
 | `aither-pipe` | pure | The pipeline algebra as data: steps, sequential and parallel composition, identity, swap | Lean: the laws of a symmetric monoidal category |
 | `aither-plan` | pure | The planner: how a pipeline is split, placed and merged | Lean: the planned run equals the plain run |
+| `aither-exec` | | Runs a pipeline on the threads of one machine, as `aither-plan` says | tests |
 | `aither-wire` | pure | Record and file formats of aither's own | Lean: decode after encode gives the value back. Kani: no panic on any input |
 | `aither-data` | | Frames, CSV and Parquet, SQL over files | tests |
 | `aither-learn` | | Models and training loops, on the tensor library of decision D3 | tests, tolerance checks |

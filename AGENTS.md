@@ -62,6 +62,12 @@ Represent pipelines as data, not `dyn` closures. Avoid nested-loop exits
 and generic instantiations with `&mut` that Charon cannot extract. Keep IO,
 randomness and scheduling outside the interpreter.
 
+`aither-plan` decides which task runs next and what a finished task means;
+`proofs/PlanLaws.lean` proves that every schedule gives the answer of
+`Pipe::run`. `aither-exec` adds only threads, a mutex and the handling of
+panics, which no proof covers. Keep every decision that can change an answer
+in `aither-plan`, and test the threads with rendezvous, not with timing.
+
 Run `bash proofs/check` on x86-64 Linux with rustup, a C compiler, curl,
 tar, zstd, git and jq. The script pins Aeneas, Charon, Rust nightly, Lean
 and Mathlib together. It extracts the pure crates into one Lean model,

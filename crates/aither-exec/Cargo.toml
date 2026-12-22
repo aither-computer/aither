@@ -1,0 +1,24 @@
+[package]
+name = "aither-exec"
+description = "Run a pipeline on the cores of one machine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aither-pipe = { version = "0.1.0", path = "../aither-pipe" }
+aither-plan = { version = "0.1.0", path = "../aither-plan" }
+
+[dev-dependencies]
+aither-data = { version = "0.1.0", path = "../aither-data" }
+aither-learn = { version = "0.1.0", path = "../aither-learn" }
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "speedup"
+harness = false
