@@ -1,13 +1,23 @@
 import Aither
 
-/- The record format of cache entries. The functions named in the statements
-   below are the extracted Rust of `aither-wire`.
+/- The record format of cache entries and the cached interpreter. The functions
+   named in the statements below are the extracted Rust of `aither-wire`.
 
-   `decode_encode`, `encode_decode`, `encode_injective` and `key_injective`,
+   Format: `decode_encode`, `encode_decode`, `encode_injective`, `key_injective`,
    and `encode_total` and `decode_total`, which say that neither can panic,
    overflow or diverge, whatever the input.
+   Cache: `equal_keys`, `run_eq`, `run_collision` and `lookup_saved`.
 
-   Not covered: running out of memory or stack, which the model does not have. -/
+   The cache laws assume `Pure` of the steps and `Honest` of the store. Nothing
+   here assumes that a hash has no collisions: no hash occurs in this code, and
+   `Honest` lets a store answer one key with the entry of another.
+
+   Not covered: running out of memory or stack, which the model does not have;
+   the files, SHA-256 and serde of `aither-cache`; and time. A store is modelled
+   as a function of the key, so within one run it does not change. Each lookup
+   is proved for *every* honest store, which is why a store that other
+   processes fill and empty meanwhile is still safe, but that step from one
+   lookup to a changing store is an argument, not a theorem. -/
 namespace Wire
 open Aeneas Aeneas.Std Result aither aither.aither_pipe aither.aither_wire
 
@@ -664,6 +674,17 @@ theorem key_spec (p : Pipe (Op S)) (x : Data) : ∃ o, key code p x = ok o ∧
       · simp [hx]
   · exact ⟨none, by simp [hc], by simp [hc]⟩
 
+theorem step_key_eq (s : S) (x : Data) : cache.step_key code s x = key code (.Step (.Apply s)) x := by
+  obtain ⟨h, n, hv⟩ := start_some
+  unfold cache.step_key key
+  rw [start_eq, n]
+  simp only [bind_ok, try_some, put_pipe_eq code id hid, max_depth, lift, append_eq, tag_val, hid,
+    names, codeD, codeB, hv]
+  rw [ite_eq_left (by decide), List.append_cons _ _ (_ ++ _)]
+  obtain ⟨n, m⟩ | ⟨v, n, m⟩ := fit_cases (headB ++ [1#u8]) <;> rw [n]
+  · simp only [try_none, bind_ok, try_break, m]
+  · simp only [try_some, bind_ok, put_bytes_eq, m, deref_val, ← List.append_assoc]
+
 theorem encode_spec (p : Pipe (Op S)) (x v : Data) : ∃ o, encode code p x v = ok o ∧
     ∀ e, o = some e ↔ e.val = keyB (names id p) x ++ dataB v ∧ codeD (names id p) ≤ 128 ∧
       dataD x ≤ 128 ∧ dataD v ≤ 128 ∧ (keyB (names id p) x ++ dataB v).length ≤ MAX_BYTES.val := by
@@ -839,4 +860,210 @@ theorem encode_decode {i : Slice U8} {c : Named} {x v : Data} (h : decode i = ok
   rw [names_self] at t
   rw [e, (t ⟨i⟩).2 ⟨b, hc, hx, hv, by rw [← b]; exact l⟩]
 
+/-! ## The law of the cache -/
+
+abbrev ops {S : Type} (step : Primitive S Bytes) := Op.Insts.Aither_pipePrimitive step
+
+/-- What the caller promises about steps: each has an ID, and what it does
+    depends on that ID and the input alone. `does` may reject, panic or diverge. -/
+structure Pure {S : Type} (code : aither_wire.Code S) (step : Primitive S Bytes) (id : S → Bytes)
+    (does : Bytes → Data → Result (Option Data)) : Prop where
+  named : ∀ s, code.id s = ok (id s).deref
+  apply : ∀ s x, step.apply s x = does (id s) x
+
+/-- An entry is true if running the code it names on its input gives its output. -/
+def TrueEntry (does : Bytes → Data → Result (Option Data)) (e : Slice U8) : Prop :=
+  ∀ c x v, decode e = ok (some (c, x, v)) → Pipe.run (ops ⟨does⟩) c x = ok (some v)
+
+/-- What the store promises: it answers, with any true entry or none, for
+    whatever key; and it accepts a true entry that starts with its key. -/
+structure Honest {C : Type} (st : cache.Store C) (store : C)
+    (does : Bytes → Data → Result (Option Data)) : Prop where
+  load : ∀ k, ∃ o, st.load store k = ok o ∧ ∀ e, o = some e → TrueEntry does e.deref
+  save : ∀ k e, TrueEntry does e → (∃ l, e.val = k.val ++ l) → st.save store k e = ok ()
+
+theorem run_names {S : Type} {code : aither_wire.Code S} {step : Primitive S Bytes} {id : S → Bytes}
+    {does : Bytes → Data → Result (Option Data)} (pure : Pure code step id does) (p : Pipe (Op S)) :
+    ∀ x, Pipe.run (ops ⟨does⟩) (names id p) x = Pipe.run (ops step) p x := by
+  induction p using pipe_ind with
+  | id | swap => intro x; unfold Pipe.run; rfl
+  | step s =>
+    intro x
+    unfold Pipe.run
+    cases s with
+    | Apply s => exact (pure.apply s x).symm
+    | _ => rfl
+  | seq p q hp hq =>
+    intro x
+    unfold Pipe.run
+    simp only [names, uncurry_apply_pair, hp, hq]
+  | par p q hp hq =>
+    intro x
+    unfold Pipe.run
+    simp only [names, uncurry_apply_pair, hp, hq]
+
+/-- Work after a step that changes nothing on success changes nothing. -/
+theorem bind_same {α} {m : Result α} {f : α → Result α} (h : ∀ a, m = ok a → f a = ok a) :
+    Aeneas.Std.bind m f = m := by
+  cases m with
+  | ret a => rw [bind_ok, h a rfl]
+  | div => simp
+  | vis e k =>
+    cases e with
+    | fail e => rw [bind_vis]; congr 1; funext x; cases x
+
+section
+variable {C : Type} {st : cache.Store C} {store : C} {does : Bytes → Data → Result (Option Data)}
+  (honest : Honest st store does) {k : Bytes} {c : Named} {x : Data} (hk : k.val = keyB c x)
+  (hc : codeD c ≤ 128) (hx : dataD x ≤ 128)
+include honest hk hc hx
+
+theorem lookup_true : ∃ o, cache.lookup st store k.deref = ok o ∧
+    ∀ v, o = some v → Pipe.run (ops ⟨does⟩) c x = ok (some v) := by
+  unfold cache.lookup
+  obtain ⟨o, h, t⟩ := honest.load k.deref
+  rcases o with - | e
+  · exact ⟨none, by simp [h], by simp⟩
+  obtain ⟨o, h₀, p₀, -⟩ := take_header_eq e.deref k.deref
+  rcases o with - | r
+  · exact ⟨none, by simp [h, h₀], by simp⟩
+  obtain ⟨o, h₁, p₁⟩ := take_value_sound _ r MAX_DEPTH rfl
+  rcases o with - | ⟨v, n⟩
+  · exact ⟨none, by simp [h, h₀, h₁], by simp⟩
+  cases hn : n.val with
+  | cons => exact ⟨none, by simp [h, h₀, h₁, core.slice.Slice.is_empty, Slice.length, hn], by simp⟩
+  | nil =>
+    refine ⟨some v, by simp [h, h₀, h₁, core.slice.Slice.is_empty, Slice.length, hn], ?_⟩
+    rintro v ⟨⟩
+    obtain ⟨p₀, l⟩ := p₀ _ rfl
+    obtain ⟨p₁, d⟩ := p₁ _ _ rfl
+    rw [max_depth] at d
+    exact t e rfl c x v (decode_some (by rw [p₀, p₁, hn, deref_val, hk, List.append_nil]) l hc hx d)
+
+theorem remember_ok {v : Data} (h : Pipe.run (ops ⟨does⟩) c x = ok (some v)) :
+    cache.remember st store k v = ok () := by
+  unfold cache.remember
+  simp only [put_value_eq, bind_ok, max_depth, hk]
+  by_cases hv : dataD v ≤ 128
+  · rw [ite_eq_left hv]
+    cases hf : fit (keyB c x ++ dataB v) with
+    | none => rfl
+    | some e =>
+      obtain ⟨he, l⟩ := fit_some.1 hf
+      obtain ⟨a, b, s, w, n⟩ := split_eq e.deref k.len (by simp [Slice.length, he, hk])
+      have ha : a.val = k.val := (List.append_inj (w.symm.trans (by rw [deref_val, he, ← hk])) (by simp [n])).1
+      simp only [s, bind_ok, uncurry_apply_pair]
+      refine honest.save a e.deref ?_ ⟨b.val, w⟩
+      intro c' x' v' h'
+      rw [decode_some (by rw [deref_val, he]) (by rw [deref_val, he]; exact l) hc hx hv] at h'
+      obtain ⟨rfl, rfl, rfl⟩ : c = c' ∧ x = x' ∧ v = v' := by simpa using h'
+      exact h
+  · rw [ite_eq_right hv]
+end
+
+section
+variable {S C : Type} {code : aither_wire.Code S} {step : Primitive S Bytes} {id : S → Bytes}
+  {does : Bytes → Data → Result (Option Data)} {st : cache.Store C} {store : C}
+  (pure : Pure code step id does) (honest : Honest st store does)
+include pure honest
+
+theorem apply_eq (s : S) (x : Data) :
+    cache.Cached.Insts.Aither_pipePrimitiveVecU8.apply code step st ⟨s, store⟩ x = step.apply s x := by
+  unfold cache.Cached.Insts.Aither_pipePrimitiveVecU8.apply
+  obtain ⟨o, h, t⟩ := key_spec code id pure.named (.Step (.Apply s)) x
+  simp only [step_key_eq code id pure.named, h, bind_ok]
+  rcases o with - | k
+  · rfl
+  obtain ⟨hk, hc, hx, -⟩ := (t k).1 rfl
+  have hr : Pipe.run (ops ⟨does⟩) (names id (.Step (.Apply s))) x = step.apply s x :=
+    (run_names pure _ x).trans (by unfold Pipe.run; rfl)
+  obtain ⟨o, h, t⟩ := lookup_true honest hk hc hx
+  simp only [h, bind_ok]
+  rcases o with - | v
+  · refine bind_same fun o ho => ?_
+    rcases o with - | v
+    · simp only [try_none, bind_ok, try_break]
+    · simp only [try_some, bind_ok, remember_ok honest hk hc hx (hr.trans ho)]
+  · exact ((hr.symm.trans (t v rfl))).symm
+
+theorem attach_eq (p : Pipe (Op S)) : ∃ q, cache.attach store p = ok q ∧ ∀ x,
+    Pipe.run (ops (cache.Cached.Insts.Aither_pipePrimitiveVecU8 code step st)) q x = Pipe.run (ops step) p x := by
+  induction p using pipe_ind with
+  | id | swap =>
+    unfold cache.attach
+    exact ⟨_, rfl, fun x => by unfold Pipe.run; rfl⟩
+  | step s =>
+    unfold cache.attach
+    cases s with
+    | Apply s => exact ⟨_, rfl, fun x => by unfold Pipe.run; exact apply_eq pure honest s x⟩
+    | _ => exact ⟨_, rfl, fun x => by unfold Pipe.run; rfl⟩
+  | seq p q hp hq | par p q hp hq =>
+    obtain ⟨p', hp, ep⟩ := hp
+    obtain ⟨q', hq, eq⟩ := hq
+    unfold cache.attach
+    refine ⟨_, by simp only [uncurry_apply_pair, hp, hq, bind_ok]; rfl, fun x => ?_⟩
+    unfold Pipe.run
+    simp only [uncurry_apply_pair, ep, eq]
+
+/-- **A cached run returns what a plain run returns**, also when that is a
+    rejection, a panic or no result at all. -/
+theorem run_eq (p : Pipe (Op S)) (x : Data) : cache.run code step st store p x = Pipe.run (ops step) p x := by
+  obtain ⟨q, hq, eq⟩ := attach_eq pure honest p
+  obtain ⟨o, h, t⟩ := key_spec code id pure.named p x
+  have hr := run_names pure p x
+  unfold cache.run
+  cases p with
+  | Id | Swap | Step _ => simp only [bind_ok, Bool.false_eq_true, ite_false, hq, eq]
+  | Seq _ | Par _ =>
+    simp only [bind_ok, ite_true, h, hq, eq]
+    rcases o with - | k
+    · rfl
+    obtain ⟨hk, hc, hx, -⟩ := (t k).1 rfl
+    obtain ⟨o, h, t⟩ := lookup_true honest hk hc hx
+    simp only [h, bind_ok]
+    rcases o with - | v
+    · refine bind_same fun o ho => ?_
+      rcases o with - | v
+      · simp only [try_none, bind_ok, try_break]
+      · simp only [try_some, bind_ok, remember_ok honest hk hc hx (hr.trans ho)]
+    · exact (hr.symm.trans (t v rfl)).symm
+
+omit honest in
+/-- **Equal keys give equal values.** -/
+theorem equal_keys {p q : Pipe (Op S)} {x y : Data} {k : Bytes}
+    (h : key code p x = ok (some k)) (h' : key code q y = ok (some k)) :
+    Pipe.run (ops step) p x = Pipe.run (ops step) q y := by
+  obtain ⟨e, rfl⟩ := key_injective code id pure.named h h'
+  rw [← run_names pure, ← run_names pure, e]
+
+omit honest in
+/-- **A collision is harmless.** `Honest` allows the worst store there is: one
+    that answers every key with the same true entry, whatever was asked. -/
+theorem run_collision {e : Bytes} (t : TrueEntry does e.deref) (p : Pipe (Op S)) (x : Data) :
+    cache.run code step ⟨fun _ _ => ok (some e), fun _ _ _ => ok ()⟩ () p x = Pipe.run (ops step) p x :=
+  run_eq pure (store := ()) ⟨fun _ => ⟨some e, rfl, by rintro _ ⟨⟩; exact t⟩, fun _ _ _ _ => rfl⟩ p x
+
+omit honest in
+/-- **A saved entry is found.** So `run_eq` is not true merely because
+    every lookup misses: no step runs when the store has the entry. -/
+theorem lookup_saved {p : Pipe (Op S)} {x v : Data} {k e : Bytes} (hk : key code p x = ok (some k))
+    (he : encode code p x v = ok (some e)) (hl : st.load store k.deref = ok (some e)) :
+    cache.lookup st store k.deref = ok (some v) := by
+  obtain ⟨o, h, t⟩ := key_spec code id pure.named p x
+  rw [hk] at h
+  obtain ⟨bk, -⟩ := (t k).1 (ok_inj h).symm
+  obtain ⟨o, h, t⟩ := encode_spec code id pure.named p x v
+  rw [he] at h
+  obtain ⟨be, -, -, hv, l⟩ := (t e).1 (ok_inj h).symm
+  have hl' := l
+  rw [List.length_append] at hl'
+  let r : Slice U8 := .from (dataB v) (by have := max_bytes; scalar_tac)
+  let n : Slice U8 := .from [] (by simp)
+  obtain ⟨o, h₀, -, t⟩ := take_header_eq e.deref k.deref
+  rw [t r (by simp [r, be, bk]) (by rw [deref_val, be]; exact l)] at h₀
+  have h₁ := take_value_some v r n MAX_DEPTH (by simp [r, n]) (by simp only [r, Slice.from_val]; omega)
+    (by rw [max_depth]; exact hv)
+  unfold cache.lookup
+  simp [hl, h₀, h₁, core.slice.Slice.is_empty, Slice.length, n]
+end
 end Wire

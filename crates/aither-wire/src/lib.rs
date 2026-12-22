@@ -1,4 +1,4 @@
-//! The cache record of a pipeline run.
+//! The cache record of a pipeline run, and the cache lookup built on it.
 //!
 //! An entry holds a pipeline whose steps are named by the identity of their
 //! code, the input it ran on and the output it returned. Its first part, up
@@ -20,18 +20,21 @@
 //! ```
 //!
 //! `proofs/WireLaws.lean` proves over this code that decoding inverts
-//! encoding.
+//! encoding, and that [`run`] returns what [`Pipe::run`] returns.
 
 #![no_std]
 
 extern crate alloc;
 
+mod cache;
 #[cfg(kani)]
 mod proofs;
 
 use alloc::vec::Vec;
 
 use aither_pipe::{Op, Pipe, Value};
+
+pub use cache::{Store, run};
 
 /// Values and pipelines nested more deeply than this have no encoding.
 /// The bound keeps recursion on hostile input within a small stack.

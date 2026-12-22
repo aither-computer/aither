@@ -5,6 +5,17 @@
 //! the standard library's own code.
 
 use super::*;
+use crate::cache::lookup;
+
+struct Answer<'a>(&'a [u8]);
+
+impl Store for Answer<'_> {
+    fn load(&self, _: &[u8]) -> Option<Vec<u8>> {
+        Some(self.0.to_vec())
+    }
+
+    fn save(&self, _: &[u8], _: &[u8]) {}
+}
 
 /// Every byte string of up to `N` bytes.
 fn up_to<const N: usize>(bytes: &[u8; N]) -> &[u8] {
@@ -46,4 +57,15 @@ fn decode_7_bytes() {
     let entry = decode(up_to(&bytes));
     kani::cover!(entry.is_some());
     core::mem::forget(entry);
+}
+
+/// Any answer of a store, under any key of 2 bytes.
+#[kani::proof]
+#[kani::unwind(3)]
+fn lookup_8_bytes() {
+    let bytes: [u8; 8] = kani::any();
+    let key: [u8; 2] = kani::any();
+    let output = lookup(&Answer(up_to(&bytes)), &key);
+    kani::cover!(output.is_some());
+    core::mem::forget(output);
 }
