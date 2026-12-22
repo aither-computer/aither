@@ -26,5 +26,13 @@ rustix = { version = "1", features = ["fs"] }
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
 
+# The example users read first. It lives beside its data. It belongs here and
+# not to the `aither` crate, whose SQL command needs DataFusion: a first build
+# would take many times as long.
+[[example]]
+name = "iris"
+path = "../../examples/iris.rs"
+test = true
+
 [lints]
 workspace = true
