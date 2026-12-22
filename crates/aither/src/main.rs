@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use aither_track::{Outcome, Recipe, Run};
+use aither_track::{Outcome, Recipe, Registry, Run, Stage};
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use tokio::net::TcpListener;
 
@@ -45,6 +45,9 @@ enum Command {
     },
     /// Read headerless feature rows from stdin and print JSON predictions.
     Predict(Source),
+    /// Name runs as versions of a model and move them between stages.
+    #[command(subcommand)]
+    Model(Model),
     /// Query local CSV and Parquet files with SQL.
     Sql(sql::Sql),
     /// Run a Python percent-format notebook on localhost.
@@ -64,6 +67,37 @@ enum Command {
         port: u16,
         #[command(flatten)]
         access: Access,
+    },
+}
+
+#[derive(Subcommand)]
+enum Model {
+    /// Make a run the next version of a model.
+    Register {
+        /// Lowercase letters, digits, - and _.
+        name: String,
+        #[command(flatten)]
+        source: Source,
+    },
+    /// List the models.
+    List {
+        #[arg(long, default_value = "runs")]
+        runs: PathBuf,
+    },
+    /// Show the versions, lineage and history of a model.
+    Show {
+        name: String,
+        #[arg(long, default_value = "runs")]
+        runs: PathBuf,
+    },
+    /// Move a version to another stage. This archives the version that has it.
+    Promote {
+        name: String,
+        version: u32,
+        /// none, staging, production or archived
+        stage: Stage,
+        #[arg(long, default_value = "runs")]
+        runs: PathBuf,
     },
 }
 
@@ -93,10 +127,17 @@ struct Source {
     /// Use this run instead of the most recently saved one.
     #[arg(long)]
     run: Option<String>,
+    /// Use the run of a registered model: NAME (in production), NAME@VERSION
+    /// or NAME@staging.
+    #[arg(long, conflicts_with = "run")]
+    model: Option<String>,
 }
 
 impl Source {
     fn load(&self) -> Result<Run, Error> {
+        if let Some(model) = &self.model {
+            return Ok(Registry::new(&self.runs).load(model)?.1);
+        }
         Ok(Run::load(&self.runs, self.run.as_deref())?)
     }
 }
@@ -212,6 +253,44 @@ fn verify(csv: PathBuf, source: &Source) -> Result<(), Error> {
     }
 }
 
+fn model(command: Model) -> Result<(), Error> {
+    #[derive(serde::Serialize)]
+    struct Line {
+        name: String,
+        versions: usize,
+        staging: Option<u32>,
+        production: Option<u32>,
+    }
+    match command {
+        Model::Register { name, source } => {
+            let run = source.load()?;
+            print(&Registry::new(&source.runs).register(&name, &run.id)?)
+        }
+        Model::List { runs } => {
+            let models = Registry::new(&runs);
+            let mut lines = Vec::new();
+            for name in models.names()? {
+                let entry = models.get(&name)?;
+                let at = |stage| entry.at(stage).map(|v| v.version);
+                lines.push(Line {
+                    versions: entry.versions.len(),
+                    staging: at(Stage::Staging),
+                    production: at(Stage::Production),
+                    name,
+                });
+            }
+            print(&lines)
+        }
+        Model::Show { name, runs } => print(&Registry::new(&runs).get(&name)?),
+        Model::Promote {
+            name,
+            version,
+            stage,
+            runs,
+        } => print(&Registry::new(&runs).promote(&name, version, stage)?),
+    }
+}
+
 async fn web(port: u16, access: Access) -> Result<(TcpListener, Option<String>), Error> {
     let token = access.resolve()?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
@@ -227,6 +306,7 @@ fn execute(command: Command) -> Result<(), Error> {
     match command {
         Command::Run(args) => train(args)?,
         Command::Verify { csv, source } => verify(csv, &source)?,
+        Command::Model(command) => model(command)?,
         Command::Predict(source) => {
             let run = source.load()?;
             let body = read_input(None, aither_serve::MAX_BODY_BYTES)?;

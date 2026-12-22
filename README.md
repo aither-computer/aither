@@ -24,7 +24,7 @@ cargo add --git https://github.com/aither-computer/aither aither-data aither-lea
 | --- | --- |
 | `aither-data` | CSV to an Arrow table, feature tensors and class numbers |
 | `aither-learn` | A seeded split, training, loss and accuracy |
-| `aither-track` | A run on disk: model, metrics and settings |
+| `aither-track` | A run on disk, a way to repeat it, and names for models |
 | `aither-serve` | A run behind an HTTP endpoint |
 | `aither-pipe` | Steps of your own, one after another or side by side |
 | `aither-exec` | Such a pipeline on all cores, with the answer of a plain run |
@@ -41,16 +41,21 @@ record batch and a model is weights you can read. With the `sql` feature of
 `aither-data`, `Frame::dataframe` gives you a DataFusion `DataFrame` to
 select, filter, join and group.
 
-`Recipe` does the steps of the example in one call and records how to repeat
-them. Later, `verify` trains again and compares the bits:
+`Recipe` does the steps of `iris.rs` in one call and records how to repeat
+them. `verify` trains again and compares the bits. A `Registry` names runs:
 
 ```rust
-use aither_track::{Recipe, Run};
+use aither_track::{Recipe, Registry, Stage};
 
 let csv = std::fs::read("examples/iris.csv")?;
-Recipe::default().train("iris", &csv)?.save("runs")?;
-let run = Run::load("runs", None)?;
+let run = Recipe::default().train("iris", &csv)?;
+run.save("runs")?;
 println!("{:?}", run.verify(&csv)?.outcome); // Identical
+
+let models = Registry::new("runs");
+let version = models.register("iris", &run.id)?;
+models.promote("iris", version.version, Stage::Production)?;
+let (_, run) = models.load("iris")?; // the version in production
 ```
 
 ## Try Iris from the command line
@@ -111,6 +116,27 @@ report. It exits with status 1 if the result differs, if the CSV is not the
 recorded file byte for byte, or if the run does not record how to repeat it.
 See [numerical checks](docs/numeric-checks.md#repeating-a-run) for the rules
 and their limits.
+
+### Name a model
+
+```sh
+aither model register iris                 # the last run becomes version 1
+aither model promote iris 1 production
+printf '5.1,3.5,1.4,0.2\n' | aither predict --model iris  # or iris@1, iris@staging
+aither model show iris
+aither model list
+```
+
+A version points at one run for good, with digests of its files, data and
+program. Loading it fails if the files of the run changed. The stages are
+`none`, `staging`, `production` and `archived`. At most one version is in
+`staging` and one in `production`: promoting another archives it in the same
+change. The bare name means the version in production.
+
+The registry is plain JSON in `runs/registry.d/NAME/`, one numbered file for
+each change, so the files are also the history. Many processes can change it
+at once, and a killed one leaves the last complete change. It has no users
+or permissions: whoever can write to the directory can change it.
 
 ## Query files with SQL
 

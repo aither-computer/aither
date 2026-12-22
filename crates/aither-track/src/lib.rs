@@ -1,6 +1,8 @@
 //! Immutable runs in a local directory. Each ID names a directory with
 //! `run.json` (parameters, metric series and labels) and `model.safetensors`
 //! (F32 `weights` and `biases`). `latest` contains the last published ID.
+//! A [`Recipe`] trains a run, [`Run::verify`] repeats it, and a [`Registry`]
+//! gives runs names, versions and stages.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -14,11 +16,13 @@ use safetensors::tensor::{Dtype, SafeTensors, TensorView};
 use serde::{Deserialize, Serialize};
 
 mod recipe;
+mod registry;
 mod storage;
 #[cfg(test)]
 mod tests;
 
 pub use recipe::{Outcome, Recipe, Report, Tolerance, sha256};
+pub use registry::{Entry, Event, Lineage, Registry, Stage, Version};
 use storage::Directory;
 
 const ID_LIMIT: usize = 64;
@@ -51,6 +55,9 @@ pub enum Error {
     /// The record is inconsistent or exceeds a storage limit.
     #[error("invalid run: {0}")]
     Invalid(&'static str),
+    /// A registry request or file is not valid.
+    #[error("registry: {0}")]
+    Registry(String),
     /// The training data is not a usable CSV.
     #[error(transparent)]
     Data(#[from] aither_data::Error),
@@ -193,7 +200,12 @@ impl Run {
 
     /// Restore an explicit ID, or the last published run for `None`.
     pub fn load(dir: impl AsRef<Path>, id: Option<&str>) -> Result<Self, Error> {
-        let root = Directory::open(dir.as_ref())?;
+        Ok(Self::read(dir.as_ref(), id)?.0)
+    }
+
+    /// Restore a run, and return the bytes of its JSON and model files too.
+    fn read(dir: &Path, id: Option<&str>) -> Result<(Self, Vec<u8>, Vec<u8>), Error> {
+        let root = Directory::open(dir)?;
         let latest;
         let id = match id {
             Some(id) => id,
@@ -205,7 +217,9 @@ impl Run {
         };
         check_id(id)?;
         let files = root.run(id)?;
-        let meta: Metadata = serde_json::from_slice(&files.read(JSON, JSON_LIMIT)?)?;
+        let json = files.read(JSON, JSON_LIMIT)?;
+        let model = files.read(MODEL, MODEL_LIMIT)?;
+        let meta: Metadata = serde_json::from_slice(&json)?;
         if meta.id != id {
             return Err(Error::Invalid("ID does not match directory"));
         }
@@ -216,10 +230,10 @@ impl Run {
             params: meta.params,
             metrics: meta.metrics,
             classes: meta.classes,
-            model: decode(&files.read(MODEL, MODEL_LIMIT)?)?,
+            model: decode(&model)?,
         };
         run.validate()?;
-        Ok(run)
+        Ok((run, json, model))
     }
 }
 
