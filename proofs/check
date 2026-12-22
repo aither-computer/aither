@@ -10,6 +10,7 @@ proofs=$PWD
 # the crates it depends on. The laws in one file can import the files above.
 checked=(
     aither-pipe:Laws
+    aither-plan:PlanLaws
 )
 crates=("${checked[@]%%:*}")
 laws=("${checked[@]##*:}")

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &proved
       - crates/aither-pipe/**
+      - crates/aither-plan/**
       - proofs/**
       - Cargo.toml
       - .github/workflows/lean.yml

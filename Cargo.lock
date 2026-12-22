@@ -122,6 +122,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aither-plan"
+version = "0.1.0"
+dependencies = [
+ "aither-pipe",
+ "proptest",
+]
+
+[[package]]
 name = "aither-serve"
 version = "0.1.0"
 dependencies = [

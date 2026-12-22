@@ -24,8 +24,9 @@ These hold in every phase. An issue that breaks one is not done.
 2. **Correct.** The pure cores are proved in Lean. Everything else is
    tested, and numbers are checked against a stated tolerance.
 3. **The cluster gives the laptop's answer.** A pipeline returns the same
-   result on one machine or on many. This is proved for the planner and
-   checked at run time for floating point.
+   result on one machine or on many. This is proved for the planner on
+   one machine (`proofs/PlanLaws.lean`), will be proved for the distributed
+   planner in R2, and is checked at run time for floating point.
 4. **Yours.** One binary with no account and no telemetry. It works
    offline. Data and models use open formats (Arrow, Parquet,
    safetensors), so they can always leave.

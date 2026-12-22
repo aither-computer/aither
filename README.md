@@ -109,6 +109,7 @@ proxy. The notebook still checks the browser origin and CSRF token.
 ## Development
 
 See [the workspace guide](AGENTS.md), [pipeline proofs](proofs/Laws.lean),
+[the laptop law](proofs/PlanLaws.lean),
 [the roadmap](ROADMAP.md) and [the site](site/README.md). The final Bend
 packages, notebooks and proof suite remain available at
 [`bend-final`](https://github.com/aither-computer/aither/tree/bend-final).

@@ -48,6 +48,10 @@ else.
   monoidal structure is written over the generated functions, which
   return `Result`. A contributor who changes only an IO crate never
   touches Lean.
+- **All pure crates go into one model,** because Charon sees the source
+  of a function only in the crate it belongs to. Each crate has its own
+  laws file. `proofs/Audit.lean` prints the axioms under every theorem
+  and accepts only `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Risks
 
