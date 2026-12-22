@@ -28,6 +28,7 @@ cargo add --git https://github.com/aither-computer/aither aither-data aither-lea
 | `aither-serve` | Runs behind HTTP endpoints, with queues and metrics |
 | `aither-pipe` | Steps of your own, one after another or side by side |
 | `aither-exec` | Such a pipeline on all cores, with the answer of a plain run |
+| `aither-cache` | Results of plain functions, kept on disk between runs |
 
 [`cross_validation.rs`](crates/aither-exec/examples/cross_validation.rs)
 trains five classifiers at the same time:
@@ -57,6 +58,13 @@ let version = models.register("iris", &run.id)?;
 models.promote("iris", version.version, Stage::Production)?;
 let (_, run) = models.load("iris")?; // the version in production
 ```
+
+`cache.call("mean 1", mean, xs)` returns `mean(xs)`, and runs `mean` only if
+the cache in that directory has no result for this ID and input. The ID stands
+in for a hash of the code, which Rust cannot give for a function and all that
+it calls. Change it when the function changes, or you get the old result. The
+function must be pure. [`examples/cached.rs`](examples/cached.rs)
+reads and trains in two cached steps.
 
 ## Try Iris from the command line
 
