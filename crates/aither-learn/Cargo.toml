@@ -1,0 +1,20 @@
+[package]
+name = "aither-learn"
+description = "Reproducible softmax training on Arrow feature tensors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+arrow = { version = "60.2", default-features = false }
+bytemuck = "1"
+thiserror = "2"
+
+[dev-dependencies]
+aither-data = { version = "0.1.0", path = "../aither-data" }
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

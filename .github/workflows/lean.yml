@@ -1,0 +1,32 @@
+name: Lean
+
+on:
+  pull_request:
+    paths:
+      - crates/aither-pipe/**
+      - proofs/**
+      - .github/workflows/lean.yml
+  push:
+    branches: [main]
+    paths:
+      - crates/aither-pipe/**
+      - proofs/**
+      - .github/workflows/lean.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  laws:
+    name: Extract Rust and prove pipeline laws
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Charon, Aeneas, Lean and Mathlib (pinned together)
+        run: bash proofs/check

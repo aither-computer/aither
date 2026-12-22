@@ -1,0 +1,41 @@
+{
+  lib,
+  rustPlatform,
+  makeWrapper,
+  python3,
+}:
+
+rustPlatform.buildRustPackage {
+  pname = "aither";
+  version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./Cargo.toml
+      ./Cargo.lock
+      ./crates
+      ./examples/iris.csv
+      ./examples/iris.py
+    ];
+  };
+  cargoLock.lockFile = ./Cargo.lock;
+  cargoBuildFlags = [
+    "-p"
+    "aither"
+  ];
+  cargoTestFlags = [
+    "-p"
+    "aither"
+  ];
+  nativeBuildInputs = [ makeWrapper ];
+  nativeCheckInputs = [ python3 ];
+  postInstall = ''
+    install -Dm644 -t "$out/share/aither/examples" examples/iris.csv examples/iris.py
+    wrapProgram "$out/bin/aither" --prefix PATH : "$out/bin:${lib.makeBinPath [ python3 ]}"
+  '';
+  meta = {
+    description = "Train, record and serve machine learning models locally";
+    mainProgram = "aither";
+    license = lib.licenses.mit;
+  };
+}

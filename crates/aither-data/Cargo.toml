@@ -1,0 +1,19 @@
+[package]
+name = "aither-data"
+description = "Arrow frames, feature tensors and class labels for aither"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+arrow = { version = "60.2", default-features = false }
+csv = "1.4"
+thiserror = "2"
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

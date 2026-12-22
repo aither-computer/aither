@@ -1,0 +1,29 @@
+[package]
+name = "aither-serve"
+description = "CSV predictions from a recorded aither model over HTTP"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aither-http = { version = "0.1.0", path = "../aither-http" }
+aither-track = { version = "0.1.0", path = "../aither-track" }
+axum = { version = "0.8", default-features = false, features = ["json"] }
+bytes = "1"
+csv = "1.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["net", "rt"] }
+
+[dev-dependencies]
+aither-data = { version = "0.1.0", path = "../aither-data" }
+aither-learn = { version = "0.1.0", path = "../aither-learn" }
+proptest = { version = "1", default-features = false, features = ["std"] }
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "time"] }
+
+[lints]
+workspace = true

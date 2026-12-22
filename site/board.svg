@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="board" viewBox="0 0 1600 1000"
+     preserveAspectRatio="xMaxYMid slice" aria-hidden="true" fill="none"
+     stroke="#62c98c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <marker id="via" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="6" refY="6">
+      <circle cx="6" cy="6" r="4" fill="#109d52"/>
+    </marker>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0v10"/>
+    </pattern>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect x="3" y="3" width="5" height="5" fill="#62c98c" stroke="none"/>
+    </pattern>
+    <g id="cell">
+      <rect width="44" height="44" rx="4" fill="#62c98c" opacity=".5" stroke="none"/>
+      <rect x="10" y="10" width="24" height="24" rx="4" stroke="#109d52" stroke-width="3"/>
+    </g>
+    <g id="row">
+      <use href="#cell"/>
+      <use href="#cell" x="56"/>
+      <use href="#cell" x="112"/>
+      <use href="#cell" x="168"/>
+    </g>
+    <g id="bus">
+      <path d="M960 0h140"/>
+      <path d="M1360 0h240"/>
+    </g>
+  </defs>
+
+  <!-- Top edge and selector -->
+  <g marker-start="url(#via)" marker-end="url(#via)">
+    <path d="M0 28H1532L1548 44V150"/>
+    <path d="M0 40H1520L1536 56V150"/>
+    <path d="M0 52H1508L1524 68V150"/>
+    <path d="M40 250V640"/>
+    <path d="M54 250V640"/>
+    <path d="M68 250V640"/>
+    <path d="M1090 248H1380"/>
+    <path d="M1090 276H1380"/>
+    <path d="M1090 304H1380"/>
+    <path d="M1090 332H1380"/>
+  </g>
+  <rect x="1296" y="78" width="156" height="120" rx="4" fill="url(#dots)"/>
+  <polygon points="1380,214 1460,250 1460,330 1380,366" fill="url(#hatch)"/>
+  <text x="1482" y="262">DATA</text>
+  <text x="1482" y="290">TRAIN</text>
+  <text x="1482" y="318">SERVE</text>
+
+  <!-- Long chip -->
+  <rect x="810" y="84" width="380" height="112" rx="4"/>
+  <rect x="838" y="126" width="220" height="40" rx="4"/>
+  <rect x="978" y="136" width="70" height="20" rx="4" fill="#62c98c" stroke="none" opacity=".75"/>
+  <text x="826" y="110">AITHERAITHERAITHERAITH</text>
+  <text x="826" y="188">RUSTRUSTRUSTRUSTRUSTRU</text>
+  <rect x="1212" y="96" width="60" height="88" rx="4" fill="url(#hatch)"/>
+  <g marker-start="url(#via)" marker-end="url(#via)">
+    <path d="M800 250H840L858 232V196"/>
+    <path d="M800 264H854L872 246V196"/>
+    <path d="M800 278H868L886 260V196"/>
+    <path d="M800 292H882L900 274V196"/>
+    <path d="M1060 250H1020L1002 232V196"/>
+    <path d="M1060 264H1006L988 246V196"/>
+    <path d="M1060 278H992L974 260V196"/>
+    <path d="M1060 292H978L960 274V196"/>
+  </g>
+
+  <!-- Processor and traces -->
+  <rect x="1100" y="560" width="260" height="260" rx="4"/>
+  <rect x="1118" y="578" width="224" height="224" rx="4"/>
+  <use href="#row" x="1124" y="584"/>
+  <use href="#row" x="1124" y="640"/>
+  <use href="#row" x="1124" y="696"/>
+  <use href="#row" x="1124" y="752"/>
+  <g marker-start="url(#via)" marker-end="url(#via)">
+    <path d="M880 400H1200L1220 420V560"/>
+    <path d="M880 416H1184L1204 436V560"/>
+    <path d="M880 432H1168L1188 452V560"/>
+    <path d="M880 448H1152L1172 468V560"/>
+    <path d="M880 464H1136L1156 484V560"/>
+    <path d="M880 480H1120L1140 500V560"/>
+    <path d="M1600 430H1270L1250 450V560"/>
+    <path d="M1600 446H1286L1266 466V560"/>
+    <path d="M1600 462H1302L1282 482V560"/>
+    <path d="M1600 478H1318L1298 498V560"/>
+    <path d="M1600 494H1334L1314 514V560"/>
+    <path d="M0 900H1120L1140 880V820"/>
+    <path d="M0 916H1136L1156 896V820"/>
+    <path d="M0 932H1152L1172 912V820"/>
+    <path d="M0 948H1168L1188 928V820"/>
+    <path d="M0 964H1184L1204 944V820"/>
+    <path d="M0 980H1200L1220 960V820"/>
+    <path d="M1600 900H1334L1314 880V820"/>
+    <path d="M1600 916H1318L1298 896V820"/>
+    <path d="M1600 932H1302L1282 912V820"/>
+    <path d="M1600 948H1286L1266 928V820"/>
+    <path d="M1600 964H1270L1250 944V820"/>
+    <use href="#bus" y="634"/>
+    <use href="#bus" y="650"/>
+    <use href="#bus" y="666"/>
+    <use href="#bus" y="682"/>
+    <use href="#bus" y="698"/>
+    <use href="#bus" y="714"/>
+    <use href="#bus" y="730"/>
+    <use href="#bus" y="746"/>
+  </g>
+
+  <!-- Memory and waveform -->
+  <rect x="810" y="614" width="150" height="152" rx="4"/>
+  <text x="824" y="640">IRISIRIS</text>
+  <text x="824" y="662">RUSTRUST</text>
+  <text x="824" y="684">IRISIRIS</text>
+  <text x="824" y="706">RUSTRUST</text>
+  <text x="824" y="728">IRISIRIS</text>
+  <text x="824" y="750">RUSTRUST</text>
+  <rect x="810" y="792" width="216" height="84" rx="4"/>
+  <polyline points="830,834 842,834 848,818 856,850 864,812 872,856 880,824 888,844 896,830 904,838 912,834 934,834 940,822 948,846 956,816 964,852 972,828 980,840 988,834 1006,834"/>
+</svg>

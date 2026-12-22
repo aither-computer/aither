@@ -1,110 +1,85 @@
 # site
 
-The website at [aither.computer](https://aither.computer). A Bend program
-generates it: one HTML page with its style sheet inside. The site is pure
-HTML: it has zero JavaScript, no cookie and no request to an other site.
+[aither.computer](https://aither.computer) is a static website. The homepage
+walks through the local Iris example in the Rust CLI. Neither page needs
+JavaScript, a cookie, an external font or a request to another site.
 
-Three things keep it so:
+## Build and preview
 
-- `main.bend` stops the build when a page holds a script.
-- The response header `Content-Security-Policy: default-src 'none'` tells
-  the browser to run no script, also one that a proxy adds.
-- The Cloudflare features that add scripts are off (see "No tracking").
+Run the same command locally and in CI from the repository root:
 
-## Build
-
-Run these from the root of the repository:
-
-```bash
-mkdir -p site/dist
-bend site/main.bend -o site/build
-./site/build
-cp site/assets/* site/dist/
+```sh
+sh site/build.sh
 ```
 
-The program writes `index.html`, `404.html`, `favicon.svg`, `_headers` and
-`robots.txt` to `site/dist`.
+The build uses a shell and standard Unix tools. It inlines `style.css` and
+`board.svg` in `index.html` and `404.html`, checks the pages, favicon and
+response headers, then replaces `site/dist/`. Only the two pages,
+`favicon.svg`, `og.png`, `robots.txt` and `_headers` go to the host.
 
-To look at the result:
+For a local preview with Python 3:
 
-```bash
-cd site/dist && python3 -m http.server 8951
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory site/dist 8951
 ```
+
+Open <http://127.0.0.1:8951/> and <http://127.0.0.1:8951/404.html> on
+wide and narrow screens. This preview server does not apply Cloudflare’s
+`_headers` or route missing addresses to the custom error page.
 
 ## Deploy
 
-The site is an assets-only Cloudflare Worker with the name `aither-computer`.
+The assets-only Cloudflare Worker is `aither-computer`.
 `cloudflare.config.ts` connects it to `aither.computer` and
-`www.aither.computer`.
+`www.aither.computer`. With permission to publish and Cloudflare credentials,
+run from the repository root:
 
-```bash
+```sh
 cd site
-npm install        # one time: gets the cf CLI at the pinned version
-npx cf deploy ./dist
+npm ci
+npm run deploy
 ```
 
-Use `npx cf`, not a global `cf`. A global beta of the CLI cannot deploy a
-directory.
+This rebuilds the site and runs `cf deploy ./dist` with the pinned local
+CLI. Do not use a global `cf`. After publishing, check the homepage and a
+missing URL on the live site. Confirm the missing URL returns HTTP 404.
 
 ## No tracking
 
-The site must send nothing about a visitor to any party. The page has no
-script and the response sets no cookie. Cloudflare can add scripts and
-report headers to a proxied site, so these settings of the zone
-`aither.computer` must stay off:
+The build rejects scripts, event handlers, remote embeds and tracking
+headers. The browser also enforces `Content-Security-Policy` from
+`assets/_headers`: `default-src 'none'` with only inline styles and
+same-origin images allowed. Keep these Cloudflare zone features **off** so
+the proxy does not add requests, scripts or reporting headers:
 
-| Setting | State | What it added |
-| --- | --- | --- |
-| Web Analytics (automatic install) | off | A script from `static.cloudflareinsights.com` |
-| JavaScript Detections (bot settings) | off | An inline script and a hidden frame |
-| Network Error Logging | off | `nel` and `report-to` headers that send reports to Cloudflare |
-| Speed Brain | off | A `speculation-rules` header and a request to `/cdn-cgi/speculation` |
-| Email Address Obfuscation | off | A script on pages that show an email address |
+| Setting | What it adds |
+| --- | --- |
+| Web Analytics (automatic install) | A script from `static.cloudflareinsights.com` |
+| JavaScript Detections (bot settings) | An inline script and a hidden frame |
+| Network Error Logging | `nel` and `report-to` headers |
+| Speed Brain | A `speculation-rules` header and a request to `/cdn-cgi/speculation` |
+| Email Address Obfuscation | A script on pages with an email address |
 
-To check the live site, load it in a browser and look at the network
-panel: the only requests are the page and `favicon.svg`. This command
-checks the response:
+In a fresh browser session, check that the network panel shows only the
+page and `favicon.svg` and that the site stores no cookies. Also inspect
+the live response, including the proxy’s headers:
 
-```bash
-curl -s -A "Mozilla/5.0 (Macintosh) Chrome/130" -D - https://aither.computer/ \
-  | grep -ciE '<script|^set-cookie|^nel:|^report-to|^speculation-rules'
+```sh
+curl -fsS -A 'Mozilla/5.0 (Macintosh) Chrome/130' -D - https://aither.computer/ \
+  | grep -iE '<script|^(content-security-policy|set-cookie|nel|report-to|reporting-endpoints|speculation-rules):'
 ```
 
-The result must be 0.
+Only the expected Content-Security-Policy header should match.
 
-## The files
+## Editing
 
-| File | Contents |
-| --- | --- |
-| `art.bend` | The board: the circuit picture of the first screen, and the mark. |
-| `page.bend` | The page: the style sheet, the sections, the security headers. |
-| `main.bend` | Writes the files to `site/dist`. |
-| `assets/og.png` | The picture for link previews (1200 by 630). |
-| `cloudflare.config.ts`, `package.json` | The deploy settings. |
-
-## The brand
-
-- A flat green field (`#109d52`) and deep green panels (`#0a6e39`).
-- Light green line work of a circuit board (`#62c98c`): chips, bundles of
-  traces with 45 degree corners, grids of letters.
-- A heavy white sans-serif for titles. A monospace in dashed boxes for
-  labels.
-- White body text sits only on the deep green, where the contrast is above
-  6 to 1.
-
-The picture is original. It follows the style of the guide image; it does
-not copy it.
-
-## Rules for the text
-
-- No JavaScript, ever. A feature that seems to need a script (a menu, a
-  search, a chart) must work with HTML and the style sheet, or it does not
-  go on the site.
-- Each claim about the product must be true today. The board section shows
-  what works, what is next and what is planned.
-- A string literal above about 5 KB stops the native build. Keep each part
-  of the style sheet and of the page in its own def.
-
-To make the link preview picture again, open the built page in a browser of
-1200 by 630, hide the note and the link of the first screen, and take a
-screenshot.
+- Describe only what a visitor can run today. Keep the commands, the Iris
+  data and the prediction request in sync with the CLI.
+- Keep the green field (`#109d52`), light circuit traces (`#62c98c`), heavy
+  white titles and dashed monospace labels. Put body text on the deep
+  green panels (`#0a6e39`) for contrast.
+- Use HTML and CSS only. The board is an original SVG; keep all its
+  references local. The chip mark is `assets/favicon.svg`.
+- To refresh `assets/og.png`, open the built homepage at 1200 × 630 CSS
+  pixels and 1× scale. Hide `.note` and `.more` in the browser’s style
+  inspector and capture the viewport as a PNG.

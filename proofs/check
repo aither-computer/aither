@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# On x86_64 Linux: bash proofs/check. Requires rustup, curl, tar, zstd, git,
+# jq and a C compiler. The release bundles Charon and the Lean backend,
+# including its Lake manifest. Upgrade these pins together (decision 01).
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p .lake
+cd .lake
+
+aeneas=6aaefc2be07fd1dc53a4074c383c29b33ff369fb
+release=nightly-2026.12.21-${aeneas:0:7}
+charon=bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+lean=4.36.0
+mathlib=fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+export RUSTUP_TOOLCHAIN=nightly-2026-11-25
+
+install_archive() {
+    local url=$1 sha=$2 dir=$3 strip=$4
+    if [[ ! -d $dir ]]; then
+        curl -fsSL "$url" -o download
+        echo "$sha  download" | sha256sum --check
+        local tmp
+        tmp=$(mktemp -d ./unpack.XXXXXXXX)
+        tar -xf download --strip-components="$strip" -C "$tmp"
+        mv "$tmp" "$dir"
+        rm download
+    fi
+}
+
+install_archive "https://github.com/AeneasVerif/aeneas/releases/download/$release/aeneas-linux-x86_64.tar.gz" \
+    95f26748677273e24d451bc9e2e02367343121b0a6011b6f842f9f166b40ee97 "$release" 0
+install_archive "https://github.com/leanprover/lean4/releases/download/v$lean/lean-$lean-linux.tar.zst" \
+    2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb "lean-$lean-linux" 1
+export PATH="$PWD/$release:$PWD/lean-$lean-linux/bin:$PATH"
+backend="$PWD/$release/backends/lean"
+[[ $(aeneas -version) == "aeneas $release" ]]
+[[ $(charon version) == *"($charon)" ]]
+[[ $(charon toolchain-version) == "$RUSTUP_TOOLCHAIN" ]]
+[[ $(<"$backend/lean-toolchain") == "leanprover/lean4:v$lean" ]]
+jq -e --arg rev "$mathlib" '.packages[] | select(.name == "mathlib") | .rev == $rev' \
+    "$backend/lake-manifest.json" >/dev/null
+
+# Miri supplies full MIR for Option's `?` implementation. Include it in the
+# extraction rather than assuming an opaque model of failure propagation.
+rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+    --component rustc-dev,llvm-tools,rust-src,miri
+charon rustc --preset=aeneas \
+    --exclude 'crate::{core::fmt::Debug}' --exclude 'crate::{core::clone::Clone}' \
+    --exclude 'crate::{core::cmp::PartialEq}' --exclude 'crate::{core::cmp::Eq}' \
+    --include 'core::option::{core::ops::try_trait::Try}::branch' \
+    --include 'core::option::{core::ops::try_trait::FromResidual}::from_residual' \
+    --dest-file=aither_pipe.llbc -- --edition=2024 --crate-type lib \
+    --crate-name aither_pipe ../../crates/aither-pipe/src/lib.rs
+aeneas -backend lean -warnings-as-errors -no-progress-bar aither_pipe.llbc -dest generated
+
+# Only fetch the Mathlib modules the pinned backend and our laws import.
+(
+    cd "$backend"
+    mapfile -t modules < <(grep -rhE --include='*.lean' '^(public )?(meta )?import (Mathlib|Batteries)\.' \
+        Aeneas AeneasMeta Aeneas*.lean | awk '{sub(/^.*import /, ""); print $1}' | sort -u)
+    lake exe cache get "${modules[@]}" Mathlib.CategoryTheory.Monoidal.Types.Basic
+)
+paths=$(cd "$backend" && lake env printenv LEAN_PATH)
+cd generated
+export LEAN_PATH="$PWD:$paths"
+lean -DwarningAsError=true -o AitherPipe.olean AitherPipe.lean
+lean -DwarningAsError=true ../../Laws.lean

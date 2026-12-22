@@ -2,9 +2,10 @@
   "name": "aither-computer",
   "private": true,
   "type": "module",
-  "description": "Deploy tools for aither.computer. The site itself is a Bend program.",
+  "description": "Build and deploy the static site at aither.computer.",
   "scripts": {
-    "deploy": "cf deploy ./dist"
+    "build": "sh build.sh",
+    "deploy": "npm run build && cf deploy ./dist"
   },
   "devDependencies": {
     "cf": "1.0.0-rc.5"

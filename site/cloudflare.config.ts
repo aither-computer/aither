@@ -1,7 +1,4 @@
-// The deploy settings of aither.computer. The site is a directory of
-// static files that the Bend program in main.bend writes to ./dist.
-//
-//   cd site && npx cf deploy ./dist
+// Deploy only the checked static files in ./dist: cd site && npm run deploy
 import { defineConfig } from "cf/config";
 
 export default defineConfig({
