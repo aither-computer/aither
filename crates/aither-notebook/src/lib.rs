@@ -34,6 +34,14 @@ struct Server {
     files: Arc<Semaphore>,
 }
 
+/// The percent-file parser, for `fuzz/fuzz_targets/notebook.rs` only.
+#[cfg(fuzzing)]
+pub fn fuzz_parse(source: &str) {
+    if let Ok(cells) = book::parse(source) {
+        assert!(!cells.is_empty() && cells.len() <= 1024);
+    }
+}
+
 fn secret() -> io::Result<String> {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes).map_err(io::Error::other)?;
