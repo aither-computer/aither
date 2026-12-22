@@ -1,5 +1,4 @@
-# The Rust workspace of aither (decision 00). The crates live in crates/,
-# next to the Bend packages until iris-01 removes them.
+# The Rust workspace of aither (decision 00).
 [workspace]
 resolver = "3"
 members = ["crates/*"]

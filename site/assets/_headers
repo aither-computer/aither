@@ -1,0 +1,7 @@
+/*
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: interest-cohort=(), camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  X-DNS-Prefetch-Control: off

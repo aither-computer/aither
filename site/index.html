@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aither — machine learning on your own computer</title>
+  <meta name="description" content="Train a classifier from a CSV file, save each experiment and serve predictions locally with aither, a command-line tool written in Rust.">
+  <meta name="theme-color" content="#109d52">
+  <meta property="og:title" content="aither">
+  <meta property="og:description" content="Train and serve a model on your own computer. One command-line tool, written in Rust.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aither.computer/">
+  <meta property="og:image" content="https://aither.computer/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://aither.computer/">
+  <style>
+<!-- style.css -->
+  </style>
+</head>
+<body>
+  <header class="hero">
+<!-- board.svg -->
+    <div class="lockup">
+      <span class="label">R0 / In development</span>
+      <h1>aither</h1>
+      <p class="lead">Train and serve a model on your own computer.</p>
+    </div>
+    <p class="note">Start with a CSV file. One Rust program trains a classifier, saves each experiment on disk and serves predictions over HTTP.</p>
+    <a class="more" href="#iris">Try the Iris example <span aria-hidden="true">↓</span></a>
+  </header>
+  <main>
+    <section id="iris">
+      <div class="wrap">
+        <span class="label">Iris / Example</span>
+        <h2>Which species is it?</h2>
+        <p class="intro">The Iris dataset contains measurements of 150 flowers. Given the length and width of a flower’s sepals and petals, can a model tell which of three species it belongs to?</p>
+        <ol class="board-steps">
+          <li>
+            <h3>Read the CSV</h3>
+            <p>Each row has four measurements in centimetres. The last column, <code>target</code>, names the species.</p>
+          </li>
+          <li>
+            <h3>Train and test</h3>
+            <p>Fit a softmax classifier on 120 flowers. Check its accuracy on the 30 it didn’t see during training.</p>
+          </li>
+          <li>
+            <h3>Save the run</h3>
+            <p>Keep the model, class names, parameters and metrics together under a run ID in <code>runs/</code>.</p>
+          </li>
+          <li>
+            <h3>Serve the model</h3>
+            <p>Load the latest run or choose one by ID. Send four numbers to get a prediction without training again.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section id="commands">
+      <div class="wrap">
+        <span class="label">Command line</span>
+        <h2>Run it locally.</h2>
+        <div class="command">
+          <div>
+            <h3>Train and start the server</h3>
+            <p>With Rust installed, run these commands from the root of the <a href="https://github.com/aither-computer/aither">aither repository</a>. Leave the server running.</p>
+          </div>
+          <pre><code>cargo build --locked -p aither
+./target/debug/aither run examples/iris.csv
+./target/debug/aither serve</code></pre>
+        </div>
+        <div class="command">
+          <div>
+            <h3>Ask for a prediction</h3>
+            <p>In a second terminal, send one row without the species. The response includes the predicted class, its name and a probability for each species.</p>
+          </div>
+          <pre><code>curl --data-binary '5.1,3.5,1.4,0.2' \
+  http://127.0.0.1:8200/predict</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <strong>aither</strong>
+      <span>No scripts. No cookies. No trackers.</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -26,6 +26,12 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 
+# Arrow uses ahash, whose const-random macro depends on this CC0 release.
+[[licenses.exceptions]]
+name = "tiny-keccak"
+version = "=2.0.2"
+allow = ["CC0-1.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

@@ -46,7 +46,9 @@ These hold in every phase. An issue that breaks one is not done.
 | `aither-learn` | | Models and training loops, on the tensor library of decision D3 | tests, tolerance checks |
 | `aither-track` | | Runs, metrics, artifacts and the model registry | property tests |
 | `aither-serve` | | Models behind an HTTP endpoint | tests |
-| `aither-notebook` | | The notebook (decision D5) | tests |
+| `aither-notebook` | | Python percent-file notebooks | tests |
+| `aither-console` | | Cluster dashboard | tests |
+| `aither-http` | | Shared limits and deadlines for local HTTP services | tests |
 | `aither-node` | | One agent on each machine, the scheduler, the cluster (R2) | simulation tests |
 | `aither-py` | | Python bindings | tests |
 | `aither` | binary | The CLI and every service, in one binary | |
@@ -86,6 +88,14 @@ of Aeneas.
 
 ## R0 Rust foundations
 
+The Rust executable runs the Iris path from CSV through recorded predictions.
+The original packages and checks are archived at
+[`bend-final`](https://github.com/aither-computer/aither/tree/bend-final).
+The CPU reference classifier uses Arrow, independent of the accelerator
+decision D3. The local notebook runs Python percent files; SQL and kernel
+interoperability remain separate decisions. The issues below describe the
+milestone, not a claim that every platform or rollout is complete.
+
 - `build-01` · A Cargo workspace with a pinned toolchain, plus gates in CI: fmt, clippy with warnings as errors, tests, and `cargo-deny` for licenses and advisories. The Bend gates keep running until the Bend code goes.
 - `build-02` · The Lean gate, and the spike of decision 01: pin Aeneas, Charon, Lean and Mathlib together. CI extracts `aither-pipe` and checks a proof of associativity. If extraction fails, fall back to a hand-written Lean model with differential tests, and record why.
 - `build-03` · A Nix flake with a dev shell and the `aither` package, so that `computers` can build it.
@@ -96,7 +106,7 @@ of Aeneas.
 - `track-01` · Runs in a directory: parameters, metrics, and the model as safetensors. A run that is written and read does not change (property test).
 - `serve-01` · A recorded run behind an HTTP endpoint, with a bounded body and read timeouts.
 - `cli-01` · The `aither` binary: `aither run`, `aither serve`.
-- `iris-01` · Iris end to end in Rust. Then tag `bend-final` and remove the Bend packages.
+- `iris-01` · Iris end to end in Rust: `cargo test -p aither --test iris`.
 - `dec-D3`, `dec-D4`, `dec-D5` · The decisions above.
 - `docs-01` · Rewrite `AGENTS.md` for Rust: the gates, the rules for pure crates, the proof workflow.
 - `ops-01` · `computers` builds and deploys the Rust binary in place of the Bend programs.

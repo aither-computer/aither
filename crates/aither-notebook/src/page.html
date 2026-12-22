@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aither Notebook</title>
+<style>{style}</style>
+</head>
+<body data-csrf="{csrf}">
+<header class="menubar">
+  <span class="logo">{icon}aither</span>
+  <select id="files" aria-label="Open a notebook"></select>
+  <button data-do="new" title="Make a new notebook">New</button>
+  <button data-do="run-all" title="Run all code cells">Run all</button>
+  <button data-do="save" title="Save (Ctrl+S)">Save</button>
+  <span id="state" role="status"></span>
+</header>
+<div class="desk">
+  <div class="window">
+    <div class="title"><span class="close" aria-hidden="true"></span><span id="name"></span></div>
+    <main id="cells"></main>
+  </div>
+</div>
+<template id="cell">
+  <section class="cell">
+    <div class="side"><button class="run" data-do="run" title="Run (Shift+Enter)" aria-label="Run cell">&#9654;</button></div>
+    <div class="main">
+      <textarea class="src" spellcheck="false" autocapitalize="off" autocomplete="off" rows="1"></textarea>
+      <div class="view" title="Double-click to edit" tabindex="0"></div>
+      <div class="out"></div>
+    </div>
+    <div class="ops">
+      <button data-do="up" title="Move up">&uarr;</button>
+      <button data-do="down" title="Move down">&darr;</button>
+      <button data-do="add-code" title="Add a code cell below">+ code</button>
+      <button data-do="add-text" title="Add a text cell below">+ text</button>
+      <button data-do="del" title="Delete the cell">&times;</button>
+    </div>
+  </section>
+</template>
+<script type="application/json" id="notebook">{data}</script>
+<script nonce="{nonce}">{script}</script>
+</body>
+</html>

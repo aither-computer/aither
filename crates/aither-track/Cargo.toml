@@ -1,0 +1,27 @@
+[package]
+name = "aither-track"
+description = "Local experiment records and safetensors models for aither"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aither-learn = { version = "0.1.0", path = "../aither-learn" }
+bytemuck = "1"
+getrandom = { version = "0.4", features = ["std"] }
+safetensors = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tempfile = "3"
+thiserror = "2"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true
