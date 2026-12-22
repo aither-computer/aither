@@ -37,6 +37,13 @@ jobs:
       # The workspace turns on DataFusion. A user's program may not.
       - run: cargo clippy -p aither-data --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Every command works offline and nothing phones home
+        run: |
+          # Ubuntu denies user namespaces to programs without a profile.
+          limit=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$limit" ]; then echo 0 | sudo tee "$limit"; fi
+          cargo build --locked -p aither
+          python3 crates/aither/tests/offline.py target/debug/aither
       - uses: EmbarkStudios/cargo-deny-action@v2
 
   gates:

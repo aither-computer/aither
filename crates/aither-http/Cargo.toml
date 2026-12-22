@@ -13,7 +13,7 @@ http-body-util = "0.1"
 hyper = { version = "1.13", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["net", "rt", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

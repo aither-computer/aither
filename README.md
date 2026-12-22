@@ -24,8 +24,8 @@ cargo add --git https://github.com/aither-computer/aither aither-data aither-lea
 | --- | --- |
 | `aither-data` | CSV to an Arrow table, feature tensors and class numbers |
 | `aither-learn` | A seeded split, training, loss and accuracy |
-| `aither-track` | A run on disk: model, metrics and settings |
-| `aither-serve` | A run behind an HTTP endpoint |
+| `aither-track` | A run on disk, a way to repeat it, and names for models |
+| `aither-serve` | Runs behind HTTP endpoints, with queues and metrics |
 | `aither-pipe` | Steps of your own, one after another or side by side |
 | `aither-exec` | Such a pipeline on all cores, with the answer of a plain run |
 
@@ -40,6 +40,23 @@ These crates do not hide what they are built on. A `Frame` is an Arrow
 record batch and a model is weights you can read. With the `sql` feature of
 `aither-data`, `Frame::dataframe` gives you a DataFusion `DataFrame` to
 select, filter, join and group.
+
+`Recipe` does the steps of `iris.rs` in one call and records how to repeat
+them. `verify` trains again and compares the bits. A `Registry` names runs:
+
+```rust
+use aither_track::{Recipe, Registry, Stage};
+
+let csv = std::fs::read("examples/iris.csv")?;
+let run = Recipe::default().train("iris", &csv)?;
+run.save("runs")?;
+println!("{:?}", run.verify(&csv)?.outcome); // Identical
+
+let models = Registry::new("runs");
+let version = models.register("iris", &run.id)?;
+models.promote("iris", version.version, Stage::Production)?;
+let (_, run) = models.load("iris")?; // the version in production
+```
 
 ## Try Iris from the command line
 
@@ -86,6 +103,58 @@ feature order and returns the class, name and probabilities of each row.
 The HTTP server also exposes `GET /health` and `GET /` for model details.
 Requests are limited to 1 MiB with five-second header and body deadlines.
 
+### Repeat a run
+
+```sh
+aither verify examples/iris.csv            # the last run, or --run ID
+```
+
+`verify` trains again and compares every weight, bias, loss and the
+accuracy. The build that made the run must give the same bits. Another build
+must stay within the tolerance in the record. The command prints a JSON
+report. It exits with status 1 if the result differs, if the CSV is not the
+recorded file byte for byte, or if the run does not record how to repeat it.
+See [numerical checks](docs/numeric-checks.md#repeating-a-run) for the rules
+and their limits.
+
+### Name a model
+
+```sh
+aither model register iris                 # the last run becomes version 1
+aither model promote iris 1 production
+printf '5.1,3.5,1.4,0.2\n' | aither predict --model iris  # or iris@1, iris@staging
+aither model show iris
+aither model list
+```
+
+A version points at one run for good, with digests of its files, data and
+program. Loading it fails if the files of the run changed. The stages are
+`none`, `staging`, `production` and `archived`. At most one version is in
+`staging` and one in `production`: promoting another archives it in the same
+change. The bare name means the version in production.
+
+The registry is plain JSON in `runs/registry.d/NAME/`, one numbered file for
+each change, so the files are also the history. Many processes can change it
+at once, and a killed one leaves the last complete change. It has no users
+or permissions: whoever can write to the directory can change it.
+
+### Serve several models
+
+```sh
+aither serve --model iris --model iris@2 --run ID
+curl --data-binary '5.1,3.5,1.4,0.2' http://127.0.0.1:8200/models/iris/predict
+curl http://127.0.0.1:8200/metrics
+```
+
+Each `--run` and `--model` answers at `/models/NAME/predict`, and
+`GET /models` lists them. The first `--run`, or else the first `--model`,
+also answers at `/predict`. `--queue` bounds the requests that wait for one
+model (default 32); more get status 503. `--batch` lets one worker take
+several requests in a turn, with the same answers. It is off by default
+because it makes a small model slower. Ctrl-C or SIGTERM finishes the open
+requests first. See [serving models](docs/serving.md) for the limits,
+metrics and measurements.
+
 ## Query files with SQL
 
 ```sh
@@ -114,6 +183,14 @@ package inventory supplied by [computers](https://github.com/aither-computer/com
 Services listen on loopback. Notebook and console generate an access token
 unless given `--token`. Only use `--open` behind an authenticated private
 proxy. The notebook still checks the browser origin and CSRF token.
+
+## Offline
+
+aither needs no network after it is built, and it sends nothing. A
+[check](crates/aither/tests/offline.py) in CI runs every command and service
+and fails if a packet tries to leave or a page loads from another host. It
+watches each service for a few seconds, so it cannot rule out a later
+attempt. Code in your notebooks can still use the network.
 
 ## Development
 

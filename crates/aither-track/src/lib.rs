@@ -1,6 +1,8 @@
 //! Immutable runs in a local directory. Each ID names a directory with
 //! `run.json` (parameters, metric series and labels) and `model.safetensors`
 //! (F32 `weights` and `biases`). `latest` contains the last published ID.
+//! A [`Recipe`] trains a run, [`Run::verify`] repeats it, and a [`Registry`]
+//! gives runs names, versions and stages.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -13,10 +15,14 @@ use aither_learn::Model;
 use safetensors::tensor::{Dtype, SafeTensors, TensorView};
 use serde::{Deserialize, Serialize};
 
+mod recipe;
+mod registry;
 mod storage;
 #[cfg(test)]
 mod tests;
 
+pub use recipe::{Outcome, Recipe, Report, Tolerance, sha256};
+pub use registry::{Entry, Event, Lineage, Registry, Stage, Version};
 use storage::Directory;
 
 const ID_LIMIT: usize = 64;
@@ -49,6 +55,36 @@ pub enum Error {
     /// The record is inconsistent or exceeds a storage limit.
     #[error("invalid run: {0}")]
     Invalid(&'static str),
+    /// A registry request or file is not valid.
+    #[error("registry: {0}")]
+    Registry(String),
+    /// The training data is not a usable CSV.
+    #[error(transparent)]
+    Data(#[from] aither_data::Error),
+    /// Both sides of the split need a row.
+    #[error("the test rows must leave at least one training row and one test row")]
+    Split,
+    /// The run cannot be repeated from its record.
+    #[error(
+        "the run has no usable {0:?} parameter, so it cannot be repeated: an older aither made it, or a program without Recipe::train"
+    )]
+    NotRecorded(&'static str),
+    /// The bytes of the CSV are not those the run was trained on.
+    #[error("the data changed: the run records SHA-256 {recorded}, this file has {actual}")]
+    DataChanged {
+        /// Digest in the run.
+        recorded: String,
+        /// Digest of the given bytes.
+        actual: String,
+    },
+    /// The run used an algorithm that this version does not have.
+    #[error("this aither cannot repeat a run with {key} {value:?}")]
+    Unsupported {
+        /// Name of the parameter.
+        key: &'static str,
+        /// Its recorded value.
+        value: String,
+    },
 }
 
 /// A training experiment and its classifier.
@@ -129,7 +165,8 @@ impl Run {
     /// Publish once, without replacing an existing run. The limits are 8 MiB
     /// for the JSON and 64 MiB for the model. Readers see a complete run even
     /// when writers race. If updating `latest` fails, the ID remains readable.
-    pub fn save(&self, dir: &Path) -> Result<(), Error> {
+    pub fn save(&self, dir: impl AsRef<Path>) -> Result<(), Error> {
+        let dir = dir.as_ref();
         check_id(&self.id)?;
         self.validate()?;
         let prefix = format!(".stage-{:032x}", random_suffix()?);
@@ -162,7 +199,12 @@ impl Run {
     }
 
     /// Restore an explicit ID, or the last published run for `None`.
-    pub fn load(dir: &Path, id: Option<&str>) -> Result<Self, Error> {
+    pub fn load(dir: impl AsRef<Path>, id: Option<&str>) -> Result<Self, Error> {
+        Ok(Self::read(dir.as_ref(), id)?.0)
+    }
+
+    /// Restore a run, and return the bytes of its JSON and model files too.
+    fn read(dir: &Path, id: Option<&str>) -> Result<(Self, Vec<u8>, Vec<u8>), Error> {
         let root = Directory::open(dir)?;
         let latest;
         let id = match id {
@@ -175,7 +217,9 @@ impl Run {
         };
         check_id(id)?;
         let files = root.run(id)?;
-        let meta: Metadata = serde_json::from_slice(&files.read(JSON, JSON_LIMIT)?)?;
+        let json = files.read(JSON, JSON_LIMIT)?;
+        let model = files.read(MODEL, MODEL_LIMIT)?;
+        let meta: Metadata = serde_json::from_slice(&json)?;
         if meta.id != id {
             return Err(Error::Invalid("ID does not match directory"));
         }
@@ -186,10 +230,10 @@ impl Run {
             params: meta.params,
             metrics: meta.metrics,
             classes: meta.classes,
-            model: decode(&files.read(MODEL, MODEL_LIMIT)?)?,
+            model: decode(&model)?,
         };
         run.validate()?;
-        Ok(run)
+        Ok((run, json, model))
     }
 }
 

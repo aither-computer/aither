@@ -1,0 +1,1 @@
+{"run":"1797915685-bc10e1c7f5c24d8bbbe6e51db4da8a7d","predictions":[{"class":0,"name":"Iris-setosa","probabilities":[0.9713708,0.028618775,0.000010412758]},{"class":2,"name":"Iris-virginica","probabilities":[0.0015377846,0.25698918,0.7414731]}]}

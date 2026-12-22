@@ -13,7 +13,8 @@ async fn exchange(request: &[u8]) -> Vec<u8> {
         .layer(middleware::from_fn(read_body));
     let (mut client, server) = duplex(request.len().max(1024));
     client.write_all(request).await.unwrap();
-    let task = tokio::spawn(connection(server, router));
+    let (_running, stopping) = watch::channel(false);
+    let task = tokio::spawn(connection(server, router, stopping));
     let mut reply = Vec::new();
     timeout(
         READ_TIMEOUT + Duration::from_secs(1),
@@ -90,4 +91,66 @@ proptest! {
             .block_on(exchange(&request));
         prop_assert_eq!(body(&reply, 200), chunks.concat());
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn stopping_finishes_a_request_and_closes_idle_connections() {
+    let router = Router::new()
+        .route("/", post(|body: Bytes| async move { body }))
+        .layer(middleware::from_fn(read_body));
+    let (stop, stopping) = watch::channel(false);
+    let start = |bytes: &'static [u8]| {
+        let (mut client, server) = duplex(1024);
+        let task = tokio::spawn(connection(server, router.clone(), stopping.clone()));
+        async move {
+            client.write_all(bytes).await.unwrap();
+            (client, task)
+        }
+    };
+    let (mut busy, _busy) = start(b"POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\nab").await;
+    let (mut idle, _idle) = start(b"").await;
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    let begin = Instant::now();
+    stop.send_replace(true);
+    let mut reply = Vec::new();
+    idle.read_to_end(&mut reply).await.unwrap();
+    assert!(reply.is_empty() && begin.elapsed() < READ_TIMEOUT);
+    busy.write_all(b"cde").await.unwrap();
+    busy.read_to_end(&mut reply).await.unwrap();
+    assert_eq!(body(&reply, 200), b"abcde");
+}
+
+#[tokio::test]
+async fn stopping_waits_for_open_requests_and_then_returns() {
+    let router = Router::new().route("/", post(|body: Bytes| async move { body }));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(serve_until(listener, router, 1, async {
+        let _ = stopped.await;
+    }));
+    let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+    client
+        .write_all(b"POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\na")
+        .await
+        .unwrap();
+    // The limit is one connection, so this one waits and is never served.
+    let mut waiting = tokio::net::TcpStream::connect(addr).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    stop.send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(!server.is_finished());
+    assert!(tokio::net::TcpStream::connect(addr).await.is_err());
+    client.write_all(b"b").await.unwrap();
+    let mut reply = Vec::new();
+    client.read_to_end(&mut reply).await.unwrap();
+    assert_eq!(body(&reply, 200), b"ab");
+    timeout(Duration::from_secs(5), server)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let mut rest = Vec::new();
+    let _ = waiting.read_to_end(&mut rest).await;
+    assert!(rest.is_empty());
 }

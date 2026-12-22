@@ -48,6 +48,11 @@ sh site/build.sh
 nix flake check
 ```
 
+On Linux, `python3 crates/aither/tests/offline.py target/debug/aither` runs
+every command and service without a network and reports any attempt to reach
+one. Add each new command to it: it fails if `--help` lists one that it does
+not run.
+
 `cargo test -p aither --test iris` uses the real binary, a temporary runs
 directory and an ephemeral loopback port. Include properties (proptest)
 and error cases for data boundaries. Check numerical results against an

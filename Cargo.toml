@@ -10,6 +10,14 @@ rust-version = "1.99"
 license = "Apache-2.0"
 repository = "https://github.com/aither-computer/aither"
 
+# A run records digests of its data and of the program. Without this,
+# hashing a debug program takes longer than training.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.blake3]
+opt-level = 3
+
 [workspace.lints.rust]
 # Pure and ordinary crates have no unsafe code. A kernel crate that needs it
 # sets its own lints and gets Miri and Kani (decision 01).

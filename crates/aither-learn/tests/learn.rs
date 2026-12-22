@@ -1,6 +1,6 @@
 //! Independent analytic checks and the two reference Iris configurations.
 use aither_data::Frame;
-use aither_learn::{Config, Error, Example, Model, split};
+use aither_learn::{Config, Error, Example, Model, split, tolerance};
 use arrow::{buffer::Buffer, tensor::Float32Tensor};
 use proptest::prelude::*;
 
@@ -203,5 +203,127 @@ fn both_iris_runs_match_the_reference_holdout() {
             let other = split(&x, &labels.ids, 30, 8).unwrap();
             assert_ne!(fit.model, Model::fit(config, &other.train).unwrap().model);
         }
+    }
+}
+
+/// Train as `Model::fit` documents it, written again from the formulas, with
+/// `exp` and `ln` as arguments. Returns weights, then biases, then losses.
+fn reference_fit(
+    config: Config,
+    rows: &[Example],
+    mut exp: impl FnMut(f32) -> f32,
+    mut ln: impl FnMut(f32) -> f32,
+) -> Vec<f32> {
+    let width = rows[0].features.len();
+    let mut w = vec![vec![0f32; width]; config.classes];
+    let mut b = vec![0f32; config.classes];
+    let mut losses = Vec::new();
+    let scale = 1. / rows.len() as f32;
+    for _ in 0..config.steps {
+        let mut dw = vec![vec![0f32; width]; config.classes];
+        let mut db = vec![0f32; config.classes];
+        let mut loss = 0f32;
+        for row in rows {
+            let mut p: Vec<f32> = Vec::new();
+            for k in 0..config.classes {
+                let mut score = 0f32;
+                for (weight, x) in w[k].iter().zip(row.features) {
+                    score += weight * x;
+                }
+                p.push(score + b[k]);
+            }
+            let top = p.iter().copied().fold(f32::MIN, f32::max);
+            let mut total = 0f32;
+            for x in &mut p {
+                *x = exp(*x - top);
+                total += *x;
+            }
+            for (k, x) in p.iter_mut().enumerate() {
+                *x *= 1. / total;
+                if k == row.label as usize {
+                    loss += -ln(x.max(1e-7));
+                    *x -= 1.;
+                }
+                db[k] += *x * scale;
+                for (gradient, feature) in dw[k].iter_mut().zip(row.features) {
+                    *gradient += *x * scale * feature;
+                }
+            }
+        }
+        losses.push(loss * scale);
+        for k in 0..config.classes {
+            b[k] -= config.rate * db[k];
+            for j in 0..width {
+                w[k][j] -= config.rate * dw[k][j];
+            }
+        }
+    }
+    w.concat().into_iter().chain(b).chain(losses).collect()
+}
+
+/// The tolerance that a run records is not a proved bound. This measures it:
+/// another math library may round `exp` and `ln` differently, so move every
+/// result by up to two units in the last place and see how far training goes.
+#[test]
+fn another_math_library_stays_within_the_recorded_tolerance() {
+    let frame = Frame::read_csv(include_bytes!("../../../examples/iris.csv")).unwrap();
+    let x = frame.numeric_tensor().unwrap();
+    let labels = frame.codes("target").unwrap();
+    let rows = split(&x, &labels.ids, 30, 7).unwrap().train;
+    for steps in [300, 500] {
+        let config = Config {
+            classes: 3,
+            steps,
+            rate: 0.1,
+        };
+        let fit = Model::fit(config, &rows).unwrap();
+        let expected = [fit.model.weights(), fit.model.biases(), &fit.losses].concat();
+        // The reduction order is the documented one, to the last bit.
+        let plain = reference_fit(config, &rows, f32::exp, f32::ln);
+        assert!(
+            plain
+                .iter()
+                .zip(&expected)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+
+        let bound = tolerance(rows.len(), steps);
+        let within = |a: f32, b: f32| (a - b).abs() <= bound + bound * a.abs().max(b.abs());
+        for seed in 1..=8u32 {
+            let state = std::cell::Cell::new(seed);
+            let nudge = |x: f32| {
+                state.set(
+                    state
+                        .get()
+                        .wrapping_mul(1_664_525)
+                        .wrapping_add(1_013_904_223),
+                );
+                let ulps = (state.get() >> 16) as i32 % 5 - 2;
+                if x.is_normal() {
+                    f32::from_bits(x.to_bits().wrapping_add_signed(ulps))
+                } else {
+                    x
+                }
+            };
+            let other = reference_fit(config, &rows, |x| nudge(x.exp()), |x| nudge(x.ln()));
+            assert_ne!(other, expected, "the test must change something");
+            let pairs = || other.iter().zip(&expected);
+            assert!(pairs().all(|(&a, &b)| within(a, b)), "seed {seed}");
+            let worst = pairs().map(|(a, b)| (a - b).abs()).fold(0., f32::max);
+            println!("{steps} steps, seed {seed}: {worst:e} of {bound:e}");
+        }
+        // The tolerance still tells a different training from the same one.
+        let longer = Config {
+            steps: steps + 1,
+            ..config
+        };
+        let longer = Model::fit(longer, &rows).unwrap().model;
+        assert!(
+            longer
+                .weights()
+                .iter()
+                .zip(fit.model.weights())
+                .any(|(&a, &b)| !within(a, b))
+        );
     }
 }

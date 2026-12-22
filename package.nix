@@ -43,6 +43,7 @@ rustPlatform.buildRustPackage {
     iris=$out/share/aither/examples/iris.csv
     runs=$(mktemp -d)
     "$out/bin/aither" run "$iris" --runs "$runs" | grep -F '"accuracy":1.0'
+    "$out/bin/aither" verify "$iris" --runs "$runs" | grep -F '"outcome":"identical"'
     echo '5.1,3.5,1.4,0.2' | "$out/bin/aither" predict --runs "$runs" | grep -F Iris-setosa
     "$out/bin/aither" sql 'SELECT count(*) AS n FROM iris' "$iris" --format csv | grep -Fx 150
     runHook postInstallCheck
