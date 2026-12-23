@@ -20,6 +20,7 @@ url = { version = "2", optional = true }
 sql = ["dep:datafusion", "dep:url"]
 
 [dev-dependencies]
+divan = { version = "6.2", package = "codspeed-divan-compat" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
@@ -31,6 +32,10 @@ required-features = ["sql"]
 [[test]]
 name = "sql"
 required-features = ["sql"]
+
+[[bench]]
+name = "csv"
+harness = false
 
 [lints]
 workspace = true

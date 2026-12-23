@@ -1,0 +1,56 @@
+name: codspeed
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Lets CodSpeed run the benchmarks on older commits to build a history.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # CodSpeed authenticates the upload with OIDC; no token is stored.
+  id-token: write
+
+concurrency:
+  group: codspeed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulation:
+    name: "benchmarks: CPU simulation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ""
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-codspeed
+      - run: cargo codspeed build -m simulation --locked -p aither-data -p aither-learn -p aither-wire -p aither-serve -p aither-track
+      - uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          run: cargo codspeed run -p aither-data -p aither-learn -p aither-wire -p aither-serve -p aither-track
+
+  walltime:
+    # aither-exec runs steps on several threads. Only elapsed time on a quiet
+    # machine shows what that gains.
+    name: "benchmarks: walltime"
+    runs-on: codspeed-macro
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          rustflags: ""
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-codspeed
+      - run: cargo codspeed build -m walltime --locked -p aither-exec --bench parallel
+      - uses: CodSpeedHQ/action@v5
+        with:
+          mode: walltime
+          run: cargo codspeed run -p aither-exec --bench parallel

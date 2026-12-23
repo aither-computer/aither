@@ -1,5 +1,7 @@
 # aither
 
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/aither-computer/aither?utm_source=badge)
+
 Machine learning in Rust. You write ordinary Rust programs with small
 crates for data, training and records, and one binary runs, queries and
 serves the results. No account or telemetry is required.

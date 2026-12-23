@@ -59,6 +59,21 @@ and error cases for data boundaries. Check numerical results against an
 independent reference and state the tolerance (see `docs/numeric-checks.md`).
 Measure performance by alternating baselines and reporting medians.
 
+The divan benchmarks in `crates/*/benches` run in CI with
+[CodSpeed](https://codspeed.io), which comments on each PR when a benchmark
+gets slower or faster. `.github/workflows/codspeed.yml` runs the
+single-threaded ones in CPU simulation and the threads of `aither-exec` in
+walltime. Run them locally with `cargo install cargo-codspeed --locked` and:
+
+```sh
+crates="-p aither-data -p aither-learn -p aither-wire -p aither-serve -p aither-track"
+cargo codspeed build -m simulation $crates && cargo codspeed run $crates
+cargo codspeed build -m walltime -p aither-exec --bench parallel
+cargo codspeed run -p aither-exec --bench parallel
+```
+
+`cargo bench -p <crate> --bench <name>` runs one with plain divan.
+
 Fuzz a decoder that reads outside input: add a target to `fuzz/` and a
 small seed. `fuzz/` is a workspace of its own on nightly Rust. A crash it
 finds becomes a regression test of the crate. `aither-wire` also has Kani
