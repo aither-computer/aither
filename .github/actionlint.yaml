@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # CodSpeed macro runners, for the walltime benchmarks.
+  labels:
+    - codspeed-macro-x64-ryzen-9950x-ubuntu-24-04

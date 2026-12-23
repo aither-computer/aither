@@ -11,7 +11,12 @@ repository.workspace = true
 aither-pipe = { version = "0.1.0", path = "../aither-pipe" }
 
 [dev-dependencies]
+divan = { version = "6.2", package = "codspeed-divan-compat" }
 proptest = { version = "1", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "wire"
+harness = false
 
 [lints]
 workspace = true
