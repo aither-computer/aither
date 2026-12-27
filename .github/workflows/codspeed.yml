@@ -7,14 +7,14 @@ on:
   # Lets CodSpeed run the benchmarks on older commits to build a history.
   workflow_dispatch:
 
+# Public CodSpeed uploads need neither an OIDC permission nor a token.
 permissions:
   contents: read
-  # CodSpeed authenticates the upload with OIDC; no token is stored.
-  id-token: write
 
 concurrency:
-  group: codspeed-${{ github.ref }}
-  cancel-in-progress: true
+  # Supersede older PR runs, but keep each main and historical measurement.
+  group: codspeed-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   simulation:
@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           rustflags: ""
@@ -43,6 +45,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           rustflags: ""
