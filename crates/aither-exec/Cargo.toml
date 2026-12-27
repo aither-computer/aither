@@ -14,6 +14,7 @@ aither-plan = { version = "0.1.0", path = "../aither-plan" }
 [dev-dependencies]
 aither-data = { version = "0.1.0", path = "../aither-data" }
 aither-learn = { version = "0.1.0", path = "../aither-learn" }
+divan = { version = "6.2", package = "codspeed-divan-compat" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 
 [lints]
@@ -21,4 +22,8 @@ workspace = true
 
 [[bench]]
 name = "speedup"
+harness = false
+
+[[bench]]
+name = "parallel"
 harness = false

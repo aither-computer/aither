@@ -14,7 +14,12 @@ thiserror = "2"
 
 [dev-dependencies]
 aither-data = { version = "0.1.0", path = "../aither-data" }
+divan = { version = "6.2", package = "codspeed-divan-compat" }
 proptest = { version = "1", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "train"
+harness = false
 
 [lints]
 workspace = true

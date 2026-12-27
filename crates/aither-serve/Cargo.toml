@@ -22,10 +22,15 @@ tokio = { version = "1", features = ["net", "rt", "sync"] }
 [dev-dependencies]
 aither-data = { version = "0.1.0", path = "../aither-data" }
 aither-learn = { version = "0.1.0", path = "../aither-learn" }
+divan = { version = "6.2", package = "codspeed-divan-compat" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "signal", "time"] }
 tower = { version = "0.5", features = ["util"] }
+
+[[bench]]
+name = "predict"
+harness = false
 
 [lints]
 workspace = true
