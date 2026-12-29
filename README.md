@@ -210,3 +210,66 @@ packages, notebooks and proof suite remain available at
 The new notebook reads Python, not Bend. Old `.run` CSV records do not
 load as safetensors; retain the tagged tools to read them. No existing
 notebooks or run files are converted in place.
+
+### Pick up the Factory on another machine
+
+Start at [Aither's pinned queue #706](https://github.com/aither-computer/aither/issues/706).
+Read the latest maintainer-confirmed handoff there **and on the task**,
+then the PR discussion and checks. `factory:blocked` means stop;
+`factory:ready` means the integrator can assign it. Only one
+`factory:active` task may have a writer. A checkout, label or shared
+GitHub login is not a claim.
+
+For a read-only checkout, set `REV` to the full pushed commit in the
+confirmed handoff. From a new directory with Bash and Git:
+
+```bash
+set -eu
+[[ ${REV:?Set REV from the handoff} =~ ^[0-9a-f]{40}$ ]]
+git clone --no-checkout https://github.com/aither-computer/aither.git aither
+cd aither
+git switch --detach "$REV"
+test "$(git rev-parse HEAD)" = "$REV"
+```
+
+Inspect the checkout before running it. Never run an untrusted PR with
+credentials. On a trusted revision, Nix with flakes provides Quint 0.35.0
+and its Rust evaluator 0.8.0 separately from the Rust development shell.
+The first provision needs network access.
+
+```sh
+nix develop .#quint -c quint test specs/Checkpoint.qnt --backend=rust --max-samples=1 --verbosity=3
+```
+
+Require `exhaustiveTest` to pass, not just a successful command with no
+tests. [Checkpoint](specs/Checkpoint.qnt) enumerates one update, two
+attempts and a network partition that can recur. It checks publication
+after a durable acknowledgement, including retries and late messages.
+This is a finite design check for [#707](https://github.com/aither-computer/aither/issues/707),
+not a proof of Rust, eventual delivery or storage durability. It does not
+replace Lean, Kani or the [wire review](https://github.com/aither-computer/aither/issues/703).
+
+### Claim and hand off
+
+The integrator confirms the operator, unique session, UTC expiry, branch,
+base and permitted work on the task and links it from #706. Before writing
+or pushing, check both remote heads against that confirmation. Stop on
+drift, conflicting claims, missing evidence or expiry. If a machine is lost,
+return to triage at the last confirmed push. A successor needs fresh
+confirmation, not a new attempt budget.
+
+Push only public-safe work to the topic branch. Post this on the task and
+link it from #706. Never include tokens, private inputs or local-only paths.
+
+```text
+Task / packet revision / stage / attempts and repairs used
+Operator / session / stopped UTC / proposed successor and expiry UTC
+Full base SHA / branch / pushed REV / PR
+Allowed paths / dependencies / acceptance and stop conditions
+Commands / environment / results / evidence links / checks not run
+First unfinished action / blocker / decision owner
+```
+
+The integrator verifies the pushed revision and updates the assignee and
+state label. Recheck affected evidence after any input changes. The queue
+does not authorize merging, releasing or deploying.

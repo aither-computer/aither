@@ -32,6 +32,16 @@
               python3
             ];
           };
+          # Match Priory's Quint 0.35.0 and Rust evaluator 0.8.0 without
+          # moving the Rust toolchain or adding Node to the default shell.
+          quint = pkgs.mkShellNoCC {
+            packages = [
+              (import (builtins.fetchTarball {
+                url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/c4761e97a7a1219b83355ea42658cecc5f6d9b40";
+                sha256 = "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=";
+              }) { inherit system; }).quint
+            ];
+          };
         }
       );
       checks = eachSystem (system: {
